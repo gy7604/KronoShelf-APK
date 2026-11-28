@@ -10,4 +10,6 @@
     <string name="empty_book_desc">밀리의서재 위젯을 연결하면 최근 읽은 책이 자동으로 표시됩니다.</string>
     <string name="empty_book_cta">밀리의서재 연결</string>
     <string name="continue_reading_cta">책 열기</string>
+    <string name="book_access_name">Bamti Library · 밀리 도서 정보</string>
+    <string name="book_access_description">밀리의서재에서 선택한 책과 읽기 메뉴의 제목·저자를 기기에 저장합니다. 저자가 없으면 제목으로 교보문고에서 검색합니다.</string>
 </resources>

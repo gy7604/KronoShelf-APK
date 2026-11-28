@@ -212,23 +212,38 @@ public class ShelfActivity extends Activity {
         ReadingTime.show(this, findViewById(R.id.reading_time));
         BookCard card=findViewById(R.id.layout_continue_card);
         card.edit=this::beginEdit;
-        boolean automatic=recent.display(findViewById(R.id.layout_continue_card));
+        String observed=stored("observedTitle"), pkg=stored("observedPackage");
+        boolean eink=MillieMetadataService.EINK.equals(pkg) && !observed.isEmpty();
+        boolean automatic=!eink && recent.display(findViewById(R.id.layout_continue_card));
         if (automatic) {
             bindHome(R.id.layout_continue_card, recent::open);
-        } else if (!stored("manual-book").isEmpty()) {
+        } else if (!observed.isEmpty() || !stored("manual-book").isEmpty()) {
+            String key=observed.isEmpty()?"manual-book":"observed-"+pkg+"-"+observed;
             findViewById(R.id.layout_book_empty).setVisibility(View.GONE);
             findViewById(R.id.layout_book_filled).setVisibility(View.VISIBLE);
-            ((TextView)findViewById(R.id.tv_book_title)).setText(stored("manual-book"));
-            ((TextView)findViewById(R.id.book_author)).setText(stored("author-manual-book"));
-            String app=stored("reader-manual-book");
-            ((TextView)findViewById(R.id.tv_book_app)).setText(label(app)+"  ›");
-            String art=stored("cover-manual-book");
+            String shown=prefs.getString(key,observed);
+            ((TextView)findViewById(R.id.tv_book_title)).setText(shown);
+            TextView author=findViewById(R.id.book_author);
+            author.setTag(key);
+            String credit=prefs.getString("author-"+key,observed.isEmpty()?"":stored("observedAuthor"));
+            author.setText(credit);
+            if (credit.isEmpty() && !observed.isEmpty()) author.getViewTreeObserver().addOnPreDrawListener(()->{
+                String found=BookAuthorLookup.resolve(this,shown,author);
+                if (!TextUtils.equals(author.getText(),found)) author.setText(found);
+                return true;
+            });
+            String app=stored("reader-"+key);
+            ((TextView)findViewById(R.id.tv_book_app)).setText((app.isEmpty()?(eink?"밀리의서재 E ink":"밀리의서재"):label(app))+"  ›");
+            String art=stored("cover-"+key);
             if (!art.isEmpty()) {
                 byte[] bytes=Base64.decode(art,Base64.DEFAULT);
                 ((ImageView)findViewById(R.id.iv_book_cover)).setImageBitmap(BitmapFactory.decodeByteArray(bytes,0,bytes.length));
                 findViewById(R.id.cover_slot).setVisibility(View.VISIBLE);
             }
-            bindHome(R.id.layout_continue_card,()->launch(app));
+            bindHome(R.id.layout_continue_card,()->{
+                if (!app.isEmpty()) launch(app);
+                else { Intent i=getPackageManager().getLaunchIntentForPackage(pkg); if(i!=null) startActivity(i); }
+            });
         } else if (recent.available()) {
             bindHome(R.id.layout_continue_card, recent::connect);
         } else {
@@ -266,8 +281,11 @@ public class ShelfActivity extends Activity {
             tile.setOnLongClickListener(v->{chooseFavorite(index); return true;});
         }
         bindHome(R.id.clock_menu, ()->new AlertDialog.Builder(this).setTitle(getString(R.string.app_name)+" "+updater.versionName())
-            .setItems(new String[]{"전체 앱", "기본 홈 선택", "업데이트 확인"}, (dialog, item)->{
+            .setItems(new String[]{"전체 앱", "기본 홈 선택", "업데이트 확인", "밀리 도서 정보 연결"}, (dialog, item)->{
                 if (item == 0) pick(ALL);
+                else if (item == 3) new AlertDialog.Builder(this).setTitle(R.string.book_access_name)
+                    .setMessage(R.string.book_access_description).setNegativeButton("취소",null)
+                    .setPositiveButton("접근성 설정 열기",(d,w)->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))).show();
                 else if (item == 2) updater.check();
                 else try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
                 catch (ActivityNotFoundException e) { notice("기기 설정에서 기본 홈 앱을 선택하세요"); }

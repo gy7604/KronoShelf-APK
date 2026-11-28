@@ -4,7 +4,7 @@
 
 - 개발 폴더는 `C:\DEV\CodexApps\durobo`, 원격은 `gy7604/KronoShelf-APK`, 기준 브랜치는 `main`이다. 사용자가 이전에 공유한 OneDrive의 Antigravity 프로젝트는 디자인 참고용이다.
 - 새 코딩 채팅에서는 설치된 Ponytail 스킬을 Full 모드로 적용한다. 이 PC의 스킬은 `~/.agents/skills/ponytail/SKILL.md`에 있다.
-- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.3(29)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
+- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.4(30)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
 
 ## 버전 규칙
 
@@ -21,7 +21,7 @@ Bamti Library의 1.3(versionCode 29, GitHub 태그 v29)부터 이 규칙을 적�
 | ReadingTime.java, ReadingCalendar.java | 사용 정보 접근을 사용자가 허용하면 밀리 일반판 및 전자잉크판의 알려진 본문 Activity가 화면에 열린 시간을 계산한다. 화면 꺼짐·잠금을 제외하고 자정 경계를 분리한다. 최근 8일간 조회 가능한 이벤트에서 읽은 날짜를 기기에 누적한다. 실제 시선이나 페이지 진행률은 측정하지 않는다. |
 | ShelfUpdate.java | v숫자 태그와 KronoShelf.apk 자산명을 사용한다. 공개 저장소의 최신 릴리스와 APK를 인증 없이 조회한다. |
 
-기기에 접근성 서비스 권한을 요구하지 않는다. 비행기 즐겨찾기는 시스템 설정을 열며, 시스템 상태를 직접 바꾸지 않는다. 사용자의 기본 홈 선택과 앱 데이터를 보존한다.
+1.4부터 시계 메뉴의 선택 기능인 밀리 도서 정보 연결에서 사용자가 접근성 서비스를 켤 수 있다. 밀리 일반판과 전자잉크판의 도서 메타데이터만 처리한다. 화면 캡처 및 제스처 권한은 사용하지 않는다. 비행기 즐겨찾기는 시스템 설정을 열며, 시스템 상태를 직접 바꾸지 않는다. 사용자의 기본 홈 선택과 앱 데이터를 보존한다.
 
 ## 빌드와 설치 (Windows PowerShell)
 

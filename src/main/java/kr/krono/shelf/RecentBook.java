@@ -149,6 +149,17 @@ final class RecentBook {
                 key=(String)caption.getTag(R.id.iv_book_cover);
             }
         }
+        String observedAuthor="";
+        if (MillieMetadataService.MOBILE.equals(activity.stored("observedPackage"))) {
+            String title=activity.stored("observedTitle");
+            String linked=activity.stored("observedCover");
+            if (!title.isEmpty() && (TextUtils.equals(supplied,title) ||
+                    (TextUtils.isEmpty(supplied) && key!=null && (linked.isEmpty() || linked.equals(key))))) {
+                supplied=title;
+                observedAuthor=activity.stored("observedAuthor");
+                if (linked.isEmpty() && key!=null) activity.prefs.edit().putString("observedCover",key).apply();
+            }
+        }
         String bookKey=key!=null ? key : TextUtils.isEmpty(supplied) ? null : "title-"+supplied;
         String value=bookKey==null?"":activity.prefs.getString(bookKey,"");
         if (value.isEmpty() || value.equals("책 제목 입력"))
@@ -163,6 +174,7 @@ final class RecentBook {
         }
         View source=authorId==0 ? null : widget.findViewById(authorId);
         String suppliedAuthor=source instanceof TextView ? ((TextView)source).getText().toString().trim() : "";
+        if (suppliedAuthor.isEmpty()) suppliedAuthor=observedAuthor;
         String credit=bookKey==null ? "" : activity.prefs.getString("author-"+bookKey,
                 suppliedAuthor.isEmpty() ? activity.prefs.getString("ocr-author-"+key,"") : suppliedAuthor);
         if (bookKey!=null && credit.isEmpty() && !value.isEmpty() && !"책 제목 입력".equals(value)) {
