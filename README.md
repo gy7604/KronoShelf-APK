@@ -2,7 +2,7 @@
 
 DuRoBo Krono용으로 설계한 Android 9(API 28) 이상 전자잉크 홈 런처. 앱 ID는 `kr.krono.shelf`다. 기존 크로노 서재 및 Bamti Desk와 같은 앱으로 업데이트된다. 이 저장소에는 Android 소스와 에뮬레이터 스모크 테스트가 있으며, 서명된 APK는 GitHub Releases에서 관리한다.
 
-다음 작업자는 먼저 [AGENTS.md](AGENTS.md)를 읽는다. 현재 버전은 **2.0 / versionCode 36 / 릴리스 v36**이다. 밀리 위젯이 제공하는 텍스트와 기존 책별 저장값으로 제목을 표시하며, 저자가 비어 있으면 제목으로 검색한다.
+다음 작업자는 먼저 [AGENTS.md](AGENTS.md)를 읽는다. 현재 버전은 **2.1 / versionCode 37 / 릴리스 v37**이다. 밀리 위젯이 제공하는 텍스트와 기존 책별 저장값으로 제목을 표시하며, 저자가 비어 있으면 제목으로 검색한다.
 
 ## 공개 배포
 
