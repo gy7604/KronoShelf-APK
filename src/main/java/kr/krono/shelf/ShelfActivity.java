@@ -212,8 +212,8 @@ public class ShelfActivity extends Activity {
         BookCard card=findViewById(R.id.layout_continue_card);
         card.edit=this::beginEdit;
         String observed=stored("observedTitle"), pkg=stored("observedPackage");
-        boolean eink=MillieMetadataService.EINK.equals(pkg) && !observed.isEmpty();
-        boolean automatic=!eink && recent.display(findViewById(R.id.layout_continue_card));
+        boolean otherReader=!MillieMetadataService.MOBILE.equals(pkg) && !observed.isEmpty();
+        boolean automatic=!otherReader && recent.display(findViewById(R.id.layout_continue_card));
         if (automatic) {
             bindHome(R.id.layout_continue_card, recent::open);
         } else if (!observed.isEmpty() || !stored("manual-book").isEmpty()) {
@@ -232,7 +232,7 @@ public class ShelfActivity extends Activity {
                 return true;
             });
             String app=stored("reader-"+key);
-            ((TextView)findViewById(R.id.tv_book_app)).setText((app.isEmpty()?(eink?"밀리의서재 E ink":"밀리의서재"):label(app))+"  ›");
+            ((TextView)findViewById(R.id.tv_book_app)).setText((app.isEmpty()?ReaderLinks.names.getOrDefault(pkg,"밀리의서재"):label(app))+"  ›");
             String art=stored("cover-"+key);
             if (!art.isEmpty()) {
                 byte[] bytes=Base64.decode(art,Base64.DEFAULT);
@@ -246,7 +246,7 @@ public class ShelfActivity extends Activity {
         } else if (recent.available()) {
             bindHome(R.id.layout_continue_card, recent::connect);
         } else {
-            ((TextView)findViewById(R.id.recent_book_hint)).setText("최근 읽은 책을 표시하려면 밀리의서재 일반판이 필요합니다.");
+            ((TextView)findViewById(R.id.recent_book_hint)).setText("시계 메뉴의 도서 정보 연결에서 독서 앱을 선택하세요.");
             findViewById(R.id.connect_recent_book).setVisibility(View.GONE);
 
             card.setClickable(false);
@@ -280,11 +280,9 @@ public class ShelfActivity extends Activity {
             tile.setOnLongClickListener(v->{chooseFavorite(index); return true;});
         }
         bindHome(R.id.clock_menu, ()->new AlertDialog.Builder(this).setTitle(getString(R.string.app_name)+" "+updater.versionName())
-            .setItems(new String[]{"전체 앱", "기본 홈 선택", "업데이트 확인", "밀리 도서 정보 연결"}, (dialog, item)->{
+            .setItems(new String[]{"전체 앱", "기본 홈 선택", "업데이트 확인", "도서 정보 연결"}, (dialog, item)->{
                 if (item == 0) pick(ALL);
-                else if (item == 3) new AlertDialog.Builder(this).setTitle(R.string.book_access_name)
-                    .setMessage(R.string.book_access_description).setNegativeButton("취소",null)
-                    .setPositiveButton("접근성 설정 열기",(d,w)->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))).show();
+                else if (item == 3) ReaderLinks.choose(this);
                 else if (item == 2) updater.check();
                 else try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
                 catch (ActivityNotFoundException e) { notice("기기 설정에서 기본 홈 앱을 선택하세요"); }

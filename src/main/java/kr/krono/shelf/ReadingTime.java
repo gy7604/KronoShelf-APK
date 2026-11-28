@@ -48,7 +48,7 @@ final class ReadingTime {
             long from = today.minusDays(8).atStartOfDay(zone).toInstant().toEpochMilli();
             UsageEvents events = activity.getSystemService(UsageStatsManager.class).queryEvents(from, now);
             Map<LocalDate,Long> totals = new HashMap<>();
-            if (events != null) collect(events, from, now, zone, totals);
+            if (events != null) collect(events, from, now, zone, totals, ReaderLinks.enabled(activity.prefs));
             Set<String> days = new HashSet<>(history.getStringSet("days", java.util.Collections.emptySet()));
             boolean changed = false;
             for (LocalDate day : totals.keySet()) changed |= days.add(day.toString());
@@ -72,7 +72,7 @@ final class ReadingTime {
         }
     }
 
-    private static void collect(UsageEvents events, long from, long now, ZoneId zone, Map<LocalDate,Long> totals) {
+    private static void collect(UsageEvents events, long from, long now, ZoneId zone, Map<LocalDate,Long> totals, Set<String> readers) {
         Event event = new Event();
         boolean interactive = true, unlocked = true;
         String viewer = null;
@@ -85,10 +85,7 @@ final class ReadingTime {
             String cls = event.getClassName();
             switch (event.getEventType()) {
                 case Event.ACTIVITY_RESUMED:
-                    viewer = ("kr.co.millie.millieshelf".equals(event.getPackageName()) &&
-                            "kr.co.millie.millieshelf.kotlin.ui.viewer.millieviewer.MillieViewerActivity".equals(cls)) ||
-                            ("kr.co.millie.eink".equals(event.getPackageName()) &&
-                            "kr.co.millie.eink.epub.EPubViewActivity".equals(cls)) ? cls : null;
+                    viewer = readers.contains(event.getPackageName()) && ReaderLinks.isViewer(event.getPackageName(),cls) ? cls : null;
                     break;
                 case Event.ACTIVITY_PAUSED:
                 case Event.ACTIVITY_STOPPED:

@@ -17,11 +17,31 @@ public final class MillieMetadataService extends AccessibilityService {
     private String pendingTitle="", pendingAuthor="", pendingPackage="", viewer="";
     private long selectedAt;
 
+    private final SharedPreferences.OnSharedPreferenceChangeListener links=(prefs,key)->{
+        if ("readerLinks".equals(key)) refreshLinks();
+    };
+    @Override protected void onServiceConnected() {
+        getSharedPreferences("shelf",MODE_PRIVATE).registerOnSharedPreferenceChangeListener(links);
+        refreshLinks();
+    }
+    private void refreshLinks() {
+        viewer=""; pendingPackage="";
+        android.accessibilityservice.AccessibilityServiceInfo info=getServiceInfo();
+        if(info==null) return;
+        Set<String> selected=ReaderLinks.enabled(getSharedPreferences("shelf",MODE_PRIVATE));
+        info.packageNames=selected.isEmpty()?new String[]{getPackageName()}:selected.toArray(new String[0]);
+        setServiceInfo(info);
+    }
+    @Override public void onDestroy() {
+        getSharedPreferences("shelf",MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(links);
+        super.onDestroy();
+    }
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         String pkg=String.valueOf(event.getPackageName());
-        if (!MOBILE.equals(pkg) && !EINK.equals(pkg)) return;
+        if (!ReaderLinks.enabled(getSharedPreferences("shelf",MODE_PRIVATE)).contains(pkg)) return;
         int type=event.getEventType();
         if (type==AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            if (!MOBILE.equals(pkg) && !EINK.equals(pkg)) return;
             AccessibilityNodeInfo node=event.getSource();
             for (int depth=0; node!=null && depth<3; depth++,node=node.getParent()) {
                 if (!pkg.contentEquals(String.valueOf(node.getPackageName()))) return;
@@ -45,10 +65,8 @@ public final class MillieMetadataService extends AccessibilityService {
         }
         if (type==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String cls=String.valueOf(event.getClassName());
-            if (cls.startsWith(pkg+".")) {
-                boolean reading=cls.endsWith(".MillieViewerActivity") || cls.endsWith(".StoryViewerActivity")
-                    || cls.endsWith(".WebtoonViewerActivity") || cls.endsWith(".PdfViewerActivity")
-                    || cls.endsWith(".EPubViewActivity") || cls.endsWith(".PDFViewActivity") || cls.endsWith(".StoryViewActivity");
+            boolean reading=ReaderLinks.isViewer(pkg,cls);
+            if (reading || (!cls.startsWith("android.") && cls.contains("."))) {
                 viewer=reading ? pkg : "";
                 if (reading && pkg.equals(pendingPackage) && SystemClock.elapsedRealtime()-selectedAt<15000)
                     record(pkg,pendingTitle,pendingAuthor);
@@ -58,6 +76,12 @@ public final class MillieMetadataService extends AccessibilityService {
         if (!viewer.equals(pkg)) return;
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if (root==null || !pkg.contentEquals(String.valueOf(root.getPackageName()))) return;
+        String titleId=ReaderLinks.titleId(pkg);
+        if (!titleId.isEmpty()) {
+            String title=oneTitle(root,pkg+":id/"+titleId);
+            if (!title.isEmpty()) record(pkg,title,"");
+            return;
+        }
         String barId=pkg+":id/"+(MOBILE.equals(pkg)?"viewer_top_bar":"epub_navibar");
         for (AccessibilityNodeInfo bar:root.findAccessibilityNodeInfosByViewId(barId)) {
             if (!bar.isVisibleToUser()) continue;
@@ -90,6 +114,13 @@ public final class MillieMetadataService extends AccessibilityService {
     private void record(String pkg,String title,String author) {
         if (title.isEmpty()) return;
         SharedPreferences p=getSharedPreferences("shelf",MODE_PRIVATE);
+        SharedPreferences history=getSharedPreferences("reading_calendar",MODE_PRIVATE);
+        String dayKey="books-"+java.time.LocalDate.now();
+        Set<String> books=history.getStringSet(dayKey,java.util.Collections.emptySet());
+        if (!books.contains(title)) {
+            Set<String> updated=new java.util.HashSet<>(books); updated.add(title);
+            history.edit().putStringSet(dayKey,updated).apply();
+        }
         boolean same=title.equals(p.getString("observedTitle","")) && pkg.equals(p.getString("observedPackage",""));
         if (same && (author.isEmpty() || author.equals(p.getString("observedAuthor","")))) return;
         p.edit().remove("observedCover").putString("observedPackage",pkg).putString("observedTitle",title).putString("observedAuthor",author).apply();

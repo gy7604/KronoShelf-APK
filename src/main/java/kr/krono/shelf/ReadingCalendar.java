@@ -63,15 +63,27 @@ final class ReadingCalendar {
         for (Map.Entry<LocalDate,TextView> entry : dates.entrySet()) {
             LocalDate date = entry.getKey();
             TextView label = entry.getValue();
-            if (days.contains(date.toString()) && label.getBackground()==null) {
+            android.content.SharedPreferences history=label.getContext().getSharedPreferences("reading_calendar",0);
+            String booksKey="books-"+date;
+            if ((days.contains(date.toString()) || history.contains(booksKey)) && label.getBackground()==null) {
                 GradientDrawable circle = new GradientDrawable();
                 circle.setShape(GradientDrawable.OVAL);
                 circle.setColor(Color.BLACK);
                 label.setBackground(circle);
                 label.setTextColor(Color.WHITE);
                 label.setTypeface(Typeface.DEFAULT_BOLD);
+                ((FrameLayout)label.getParent()).setOnClickListener(v->showBooks(label,date,history));
                 label.setContentDescription(date.getMonthValue()+"월 "+date.getDayOfMonth()+"일, 읽은 날");
             }
         }
     }
+    private static void showBooks(TextView anchor,LocalDate date,android.content.SharedPreferences history) {
+        android.widget.PopupMenu popup=new android.widget.PopupMenu(anchor.getContext(),anchor);
+        popup.getMenu().add(date.getMonthValue()+"월 "+date.getDayOfMonth()+"일 읽은 책").setEnabled(false);
+        Set<String> books=history.getStringSet("books-"+date,java.util.Collections.emptySet());
+        if (books.isEmpty()) popup.getMenu().add("저장된 책 제목이 없습니다");
+        else for (String title:new java.util.TreeSet<>(books)) popup.getMenu().add(title);
+        popup.show();
+    }
+
 }
