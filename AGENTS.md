@@ -6,6 +6,10 @@
 - 새 코딩 채팅에서는 설치된 Ponytail 스킬을 Full 모드로 적용한다. 이 PC의 스킬은 `~/.agents/skills/ponytail/SKILL.md`에 있다.
 - 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.2.17(28)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
 
+## 버전 규칙
+
+Bamti Library의 다음 수정 배포는 1.3(versionCode 29, GitHub 태그 v29)이다. 이후 표시 버전은 소수점 아래 한 자리로 유지하고, 수정사항을 배포할 때마다 1.4, 1.5처럼 0.1씩 올린다. Android versionCode는 배포마다 1씩 올린다.
+
 ## 홈 화면과 코드
 
 | 위치 | 동작과 유지할 사항 |
