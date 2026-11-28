@@ -202,8 +202,28 @@ public class ShelfActivity extends Activity {
         cover=stored("cover-"+editingKey); reader=stored("reader-"+editingKey);
         screen=EDIT; draw();
     }
+    private void showAccessNoticeAfterUpdate() {
+        try {
+            PackageInfo installed=getPackageManager().getPackageInfo(getPackageName(),0);
+            long version=installed.getLongVersionCode();
+            if (installed.lastUpdateTime<=installed.firstInstallTime ||
+                    prefs.getLong("bookAccessCheckedVersion",-1)==version || ReaderLinks.enabled(prefs).isEmpty()) return;
+            ComponentName service=new ComponentName(this,MillieMetadataService.class);
+            String enabled=Settings.Secure.getString(getContentResolver(),Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            for (String component:TextUtils.split(enabled==null?"":enabled,":")) {
+                if (service.equals(ComponentName.unflattenFromString(component))) {
+                    prefs.edit().putLong("bookAccessCheckedVersion",version).apply();
+                    return;
+                }
+            }
+            View notice=findViewById(R.id.book_access_notice);
+            notice.setVisibility(View.VISIBLE);
+            notice.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        } catch (PackageManager.NameNotFoundException impossible) { }
+    }
     void home() {
         getLayoutInflater().inflate(R.layout.shelf_home, frame, true);
+        showAccessNoticeAfterUpdate();
         refreshStatusIcons();
         ((TextView)findViewById(R.id.battery_status)).setText(batteryLabel);
         ReadingTime.show(this, findViewById(R.id.reading_time));

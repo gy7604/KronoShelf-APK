@@ -11,15 +11,9 @@ import android.widget.*;
 import android.graphics.Bitmap;
 import android.graphics.drawable.BitmapDrawable;
 import android.text.TextUtils;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.LineBreakConfigSpan;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.Collections;
 
 final class RecentBook {
-    private static final Pattern TITLE_WORD=Pattern.compile("\\S+");
     private static final int BIND=41, CONFIGURE=42;
     private static final String PACKAGE="kr.co.millie.millieshelf";
     private static final ComponentName PROVIDER=new ComponentName(PACKAGE,
@@ -176,14 +170,7 @@ final class RecentBook {
         String value=bookKey==null?"":activity.prefs.getString(bookKey,"");
         if (value.isEmpty() || value.equals("책 제목 입력"))
             value=!TextUtils.isEmpty(supplied) ? supplied.toString() : key==null ? "" : activity.prefs.getString("cover-title-v1-"+key,"책 제목 입력");
-        if (!TextUtils.equals(value,caption.getText())) {
-            SpannableString title=new SpannableString(value);
-            if (android.os.Build.VERSION.SDK_INT>=35) {
-                Matcher words=TITLE_WORD.matcher(value);
-                while (words.find()) title.setSpan(LineBreakConfigSpan.createNoBreakSpan(),words.start(),words.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            }
-            caption.setText(title);
-        }
+        if (!TextUtils.equals(value,caption.getText())) caption.setText(value);
         View source=authorId==0 ? null : widget.findViewById(authorId);
         String suppliedAuthor=source instanceof TextView ? ((TextView)source).getText().toString().trim() : "";
         if (suppliedAuthor.isEmpty()) suppliedAuthor=observedAuthor;
