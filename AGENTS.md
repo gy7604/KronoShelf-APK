@@ -1,0 +1,64 @@
+# Bamti Library 작업 인수인계
+
+## 시작점
+
+- 개발 폴더는 `C:\DEV\CodexApps\durobo`, 원격은 `gy7604/KronoShelf-APK`, 기준 브랜치는 `main`이다. 사용자가 이전에 공유한 OneDrive의 Antigravity 프로젝트는 디자인 참고용이다.
+- 새 코딩 채팅에서는 설치된 Ponytail 스킬을 Full 모드로 적용한다. 이 PC의 스킬은 `~/.agents/skills/ponytail/SKILL.md`에 있다.
+- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.2.17(28)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
+
+## 홈 화면과 코드
+
+| 위치 | 동작과 유지할 사항 |
+| --- | --- |
+| src/main/res/layout/shelf_home.xml, ShelfActivity.java | 상단 시계·상태 아이콘, 중앙 정렬한 오늘 독서 시간, 280dp 책 카드, 월간 달력, 한 줄의 즐겨찾기 4개. 전체 앱은 시계 메뉴로 연다. 화면에 편집 버튼이나 즐겨찾기 제목을 추가하지 않는다. |
+| BookCard.java, ShelfActivity.java | 카드 어느 곳이든 3초간 눌러 표지·제목·저자·독서 앱을 편집한다. 책별 수정값은 로컬에 저장한다. 다이얼 회전으로 항목을 선택하고, 전체 앱의 페이지 경계에서 다음 페이지로 넘어간다. |
+| RecentBook.java, CoverTitle.java | 밀리의서재 일반판 최근 책 위젯을 연결한다. 표지와 책별 제목, 로컬 OCR, 편집값을 처리한다. 정상 제목을 탭하면 위젯의 책 열기 동작을 호출한다. 위젯이 실제 본문까지 열지는 밀리 앱의 동작에 달려 있다. |
+| BookAuthorLookup.java | 저자 정보와 표지 인식 결과가 없으면 교보문고에 책 제목을 보내 검색한다. 제목을 대조하고 다른 저자 후보가 있으면 자동 입력을 보류한다. 수동 입력을 우선하며 결과는 기기에 캐시한다. 사이트 구조가 바뀌면 파서 검증이 필요하다. |
+| ReadingTime.java, ReadingCalendar.java | 사용 정보 접근을 사용자가 허용하면 밀리 일반판 및 전자잉크판의 알려진 본문 Activity가 화면에 열린 시간을 계산한다. 화면 꺼짐·잠금을 제외하고 자정 경계를 분리한다. 최근 8일간 조회 가능한 이벤트에서 읽은 날짜를 기기에 누적한다. 실제 시선이나 페이지 진행률은 측정하지 않는다. |
+| ShelfUpdate.java | v숫자 태그와 KronoShelf.apk 자산명을 사용한다. 비공개 전환 후 현재 앱의 무인증 요청은 실패한다. 별도 배포 설계 전에는 아래 USB 절차를 사용한다. |
+
+기기에 접근성 서비스 권한을 요구하지 않는다. 비행기 즐겨찾기는 시스템 설정을 열며, 시스템 상태를 직접 바꾸지 않는다. 사용자의 기본 홈 선택과 앱 데이터를 보존한다.
+
+## 빌드와 설치 (Windows PowerShell)
+
+Gradle 래퍼는 포함되지 않는다. Gradle 8.11.1, Android SDK Platform 35, Build Tools 35.0.0 및 AGP 8.9.2와 호환되는 JDK(17 이상)를 사용한다. 이 PC의 기존 도구는 아래와 같이 선택한다. 새 PC는 해당 버전의 도구를 준비하고 경로를 맞춘다.
+
+```powershell
+$base = "$env:LOCALAPPDATA/CodexAndroidVerification"
+$env:JAVA_HOME = (Get-ChildItem "$base/temurin-*/jdk-*" -Directory | Select-Object -First 1).FullName
+$env:ANDROID_HOME = "$base/managed-android-sdk"
+$env:GRADLE_USER_HOME = "$base/gradle"
+$gradle = (Get-ChildItem "$base/gradle/wrapper/dists/gradle-8.11.1-bin/*/gradle-*/bin/gradle.bat" | Select-Object -First 1).FullName
+& $gradle assembleRelease
+```
+
+의존성이 이미 캐시된 경우에는 `--offline`으로 빌드할 수 있다. 결과는 `build/outputs/apk/release/*unsigned.apk`이다.
+
+**기존 설치와 서명 호환성** — 기존 정식 APK는 이 PC 사용자 프로필의 Android 개발용 키로 서명됐다. 다른 PC에서 새로 만든 동일 이름의 키는 호환되지 않는다. 키 파일이나 GitHub 토큰을 커밋하지 않는다. 공식 업데이트의 인증서 SHA-256은 아래 값과 같아야 한다.
+
+```text
+9b76be478ce899ab17caba5282606b08d7f6feba074a94e9790017db2b77a69d
+```
+
+```powershell
+$sign = "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat"
+$unsigned = (Get-ChildItem build/outputs/apk/release/*unsigned.apk).FullName
+& $sign sign --ks "$env:USERPROFILE/.android/debug.keystore" --ks-key-alias AndroidDebugKey --out BamtiLibrary.apk $unsigned
+& $sign verify --print-certs BamtiLibrary.apk
+$adb = "$env:ANDROID_HOME/platform-tools/adb.exe"
+& $adb devices -l
+# 기존 Krono의 일련번호. 연결 상태와 모델 확인 후 이 기기만 지정한다.
+$krono = "8ef4056a"
+& $adb -s $krono shell getprop ro.product.model
+& $adb -s $krono install --no-incremental -r BamtiLibrary.apk
+& $adb -s $krono shell am start -W -n kr.krono.shelf/.ShelfActivity
+```
+
+빌드·서명·검증·설치 단계가 각각 성공한 뒤 다음 단계로 진행한다. 서명 충돌 시 삭제 후 재설치는 기존 앱 데이터를 지우므로 중단하고 기존 서명을 확인한다. 이미 배포한 v28 APK의 SHA-256은 `2c8d3b9e4bcef1053e43507136cb6ca2237057d457ff26cf1b048516a4bb96ec`이다.
+
+## 검증 및 남은 사항
+
+- 에뮬레이터용 `tests/emulator_smoke.py`는 새 앱 데이터, 최소 두 페이지의 설치 앱, 설정 앱을 전제로 한다. 테스트 APK를 에뮬레이터에 설치하고 홈을 연 뒤 `python tests/emulator_smoke.py <adb.exe> <emulator-일련번호>`로 실행한다. 테스트는 즐겨찾기를 변경하므로 개인 Krono를 대상으로 쓰지 않는다.
+- 직전 작업에서 Krono로 확인한 항목은 달력의 읽은 날, 책 제목 줄바꿈, 표지와 메타데이터 배치, 3초 편집 진입, 제목 검색을 통한 저자 표시, 시계 메뉴의 새 앱 이름이다. 편집 회귀를 확인할 때는 저장·취소와 다음 책에서 이전 책의 수정값이 나타나지 않는지도 점검한다.
+- 밀리 일반판이 위젯 딥링크로 시작한 뒤 본문 전에 종료된 사례가 있었다. 마지막 페이지 진입 성공을 가정하지 않는다. 실제 스마트 다이얼 입력은 하드웨어로 확인한다.
+- 비공개 배포 이후 앱 내 업데이트 복구는 미구현이다. 개인 GitHub 자격 증명을 APK에 내장하지 않는다. 기존 v28 태그 및 릴리스는 유지한다.

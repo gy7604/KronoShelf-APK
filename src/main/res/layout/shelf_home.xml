@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout android:orientation="vertical" xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root_home"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FFFFFF"
+    android:paddingStart="12dp"
+    android:paddingTop="0dp"
+    android:paddingEnd="12dp"
+    android:paddingBottom="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:id="@+id/clock_menu"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:tooltipText="정보 및 설정"
+                android:contentDescription="시계 · 전체 앱 및 설정 열기"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <TextClock
+                    android:format12Hour="HH:mm"
+                    android:format24Hour="HH:mm"
+                    android:id="@+id/tv_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#000000"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextClock
+                    android:format12Hour="M월 d일 EEEE"
+                    android:format24Hour="M월 d일 EEEE"
+                    android:id="@+id/tv_date"
+                    android:layout_marginStart="6dp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="#222222"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="end|center_vertical"
+                android:orientation="horizontal">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content">
+                    <ImageView android:id="@+id/airplane_status" android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_airplane" android:contentDescription="비행기 모드 켜짐" />
+                    <ImageView android:id="@+id/wifi_status" android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="3dp" />
+                    <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginStart="3dp" android:src="@drawable/ic_battery" android:contentDescription="배터리" />
+                </LinearLayout>
+                <TextView
+                android:id="@+id/battery_status"
+                android:layout_marginStart="4dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:textColor="#000000"
+                android:textStyle="bold" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#222222" />
+    <kr.krono.shelf.BoundedLinearLayout
+        android:id="@+id/container_home_bounded"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <!-- 이어서 읽기 섹션 헤더 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:id="@+id/reading_time"
+                android:minHeight="48dp"
+                android:gravity="center"
+                android:textColor="#000000"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+
+        </LinearLayout>
+
+        <!-- 이어서 읽기 카드 1장 -->
+        <kr.krono.shelf.BookCard
+            android:id="@+id/layout_continue_card"
+            android:layout_width="match_parent"
+            android:layout_height="280dp"
+            android:layout_marginTop="8dp"
+            android:background="#FFFFFF"
+            android:clickable="true"
+            android:focusable="true"
+            android:minHeight="200dp"
+            android:padding="2dp">
+
+            <!-- 미설정 상태 -->
+            <LinearLayout
+                android:id="@+id/layout_book_empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/empty_book_title"
+                    android:textColor="#000000"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center"
+                    android:lineSpacingMultiplier="1.25"
+                    android:id="@+id/recent_book_hint"
+                    android:text="@string/empty_book_desc"
+                    android:textColor="#222222"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_solid_btn"
+                    android:paddingStart="24dp"
+                    android:paddingTop="14dp"
+                    android:paddingEnd="24dp"
+                    android:paddingBottom="14dp"
+                    android:id="@+id/connect_recent_book"
+                    android:text="@string/empty_book_cta"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/layout_book_filled"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_gravity="center"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+                <FrameLayout
+                    android:id="@+id/cover_slot"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="0.96"
+                    android:visibility="gone">
+                    <ImageView
+                        android:id="@+id/iv_book_cover"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:contentDescription="책 표지"
+                        android:scaleType="fitCenter" />
+                </FrameLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingStart="6dp"
+                    android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/tv_book_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="left"
+                        android:textAlignment="gravity"
+                        android:breakStrategy="simple"
+                        android:maxLines="5"
+                        android:ellipsize="end"
+                        android:textSize="21sp"
+                        android:textStyle="bold"
+                        android:textColor="#000000" />
+                    <TextView
+                        android:id="@+id/book_author"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:minHeight="36dp"
+                        android:gravity="center_vertical"
+                        android:maxLines="3"
+                        android:ellipsize="end"
+                        android:textColor="#222222"
+                        android:textSize="15sp" />
+                    <TextView
+                        android:id="@+id/tv_book_app"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:textColor="#222222" />
+                </LinearLayout>
+            </LinearLayout>
+        </kr.krono.shelf.BookCard>
+
+        <LinearLayout
+            android:id="@+id/reading_calendar"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:orientation="vertical" />
+
+        <View android:layout_width="match_parent" android:layout_height="1dp"
+            android:layout_marginTop="6dp" android:background="#555555" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:id="@+id/fav_slot_0"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="100dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:gravity="top|center_horizontal"
+                android:paddingTop="4dp">
+                <ImageView
+                    android:id="@+id/fav_icon_0"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:scaleType="fitCenter" />
+                <TextView
+                    android:id="@+id/fav_label_0"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:paddingHorizontal="2dp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:text="@string/action_add_favorite"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#000000" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/fav_slot_1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="100dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:gravity="top|center_horizontal"
+                android:paddingTop="4dp">
+                <ImageView
+                    android:id="@+id/fav_icon_1"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:scaleType="fitCenter" />
+                <TextView
+                    android:id="@+id/fav_label_1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:paddingHorizontal="2dp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:text="@string/action_add_favorite"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#000000" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/fav_slot_2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="100dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:gravity="top|center_horizontal"
+                android:paddingTop="4dp">
+                <ImageView
+                    android:id="@+id/fav_icon_2"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:scaleType="fitCenter" />
+                <TextView
+                    android:id="@+id/fav_label_2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:paddingHorizontal="2dp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:text="@string/action_add_favorite"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#000000" />
+            </LinearLayout>
+            <LinearLayout
+                android:id="@+id/fav_slot_3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:minHeight="100dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:gravity="top|center_horizontal"
+                android:paddingTop="4dp">
+                <ImageView
+                    android:id="@+id/fav_icon_3"
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:scaleType="fitCenter" />
+                <TextView
+                    android:id="@+id/fav_label_3"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:paddingHorizontal="2dp"
+                    android:gravity="center"
+                    android:maxLines="2"
+                    android:ellipsize="end"
+                    android:text="@string/action_add_favorite"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="#000000" />
+            </LinearLayout>
+        </LinearLayout>
+    </kr.krono.shelf.BoundedLinearLayout>
+</LinearLayout>

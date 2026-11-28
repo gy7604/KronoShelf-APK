@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+*.apk
+*.idsig
+*.jks
+*.keystore
+__pycache__/
+/KronoShelf-0.4-home.png

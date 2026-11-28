@@ -1,0 +1,2 @@
+<resources><style name="Shelf" parent="android:style/Theme.Material.Light.NoActionBar">
+<item name="android:fontFamily">sans</item><item name="android:colorAccent">#000000</item><item name="android:windowBackground">#ffffff</item><item name="android:statusBarColor">#ffffff</item><item name="android:navigationBarColor">#ffffff</item><item name="android:windowLightStatusBar">true</item><item name="android:windowLightNavigationBar">true</item><item name="android:windowAnimationStyle">@null</item><item name="android:windowActivityTransitions">false</item></style></resources>
