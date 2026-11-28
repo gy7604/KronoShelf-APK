@@ -117,7 +117,6 @@ final class RecentBook {
         return true;
     }
     private int coverId,titleId,authorId;
-    private final java.util.Set<String> attempted=new java.util.HashSet<>();
     private void updateCaption(AppWidgetHostView widget,TextView caption,TextView author,ImageView override) {
         if (coverId==0) {
             try {
@@ -148,22 +147,10 @@ final class RecentBook {
                     caption.setTag(R.id.iv_book_cover,"caption-"+Integer.toHexString(java.util.Arrays.hashCode(pixels)));
                 }
                 key=(String)caption.getTag(R.id.iv_book_cover);
-                String manual=activity.prefs.getString(key,"");
-                boolean needsTitle=TextUtils.isEmpty(supplied) && (manual.isEmpty() || manual.equals("책 제목 입력"))
-                    && !activity.prefs.contains("cover-title-v1-"+key);
-                if ((needsTitle || !activity.prefs.contains("ocr-author-"+key)) && attempted.add(key)) {
-                    final String resultKey="cover-title-v1-"+key;
-                    final String authorKey="ocr-author-"+key;
-                    CoverTitle.read(cover,(title,credit)->{
-                        if (!title.isEmpty()) activity.prefs.edit().putString(resultKey,title).apply();
-                        activity.prefs.edit().putString(authorKey,credit).apply();
-                        if (!activity.isDestroyed()) activity.frame.invalidate();
-                        caption.invalidate();
-                    });
-                }
             }
         }
-        String value=key==null?"":activity.prefs.getString(key,"");
+        String bookKey=key!=null ? key : TextUtils.isEmpty(supplied) ? null : "title-"+supplied;
+        String value=bookKey==null?"":activity.prefs.getString(bookKey,"");
         if (value.isEmpty() || value.equals("책 제목 입력"))
             value=!TextUtils.isEmpty(supplied) ? supplied.toString() : key==null ? "" : activity.prefs.getString("cover-title-v1-"+key,"책 제목 입력");
         if (!TextUtils.equals(value,caption.getText())) {
@@ -176,11 +163,9 @@ final class RecentBook {
         }
         View source=authorId==0 ? null : widget.findViewById(authorId);
         String suppliedAuthor=source instanceof TextView ? ((TextView)source).getText().toString().trim() : "";
-        String bookKey=key!=null ? key : TextUtils.isEmpty(supplied) ? null : "title-"+supplied;
         String credit=bookKey==null ? "" : activity.prefs.getString("author-"+bookKey,
                 suppliedAuthor.isEmpty() ? activity.prefs.getString("ocr-author-"+key,"") : suppliedAuthor);
-        if (bookKey!=null && credit.isEmpty() && !value.isEmpty() && !"책 제목 입력".equals(value)
-                && (key==null || activity.prefs.contains("ocr-author-"+key))) {
+        if (bookKey!=null && credit.isEmpty() && !value.isEmpty() && !"책 제목 입력".equals(value)) {
             credit=BookAuthorLookup.resolve(activity,value,author);
         }
         if (!java.util.Objects.equals(override.getTag(),bookKey)) {
@@ -202,7 +187,7 @@ final class RecentBook {
         String authorLabel=credit.isEmpty() ? "저자 입력" : credit;
         if (!TextUtils.equals(author.getText(),authorLabel)) author.setText(authorLabel);
         author.setVisibility(bookKey==null ? View.GONE : View.VISIBLE);
-        caption.setTag(R.id.tv_book_title,key);
+        caption.setTag(R.id.tv_book_title,bookKey);
         int visibility=value.isEmpty()?View.GONE:View.VISIBLE;
         if (caption.getVisibility()!=visibility) caption.setVisibility(visibility);
     }
