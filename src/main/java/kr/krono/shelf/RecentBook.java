@@ -66,7 +66,15 @@ final class RecentBook {
         AppWidgetProviderInfo info=manager.getAppWidgetInfo(id);
         if (info==null || !PROVIDER.equals(info.provider)) { failed(); return; }
         if (info.configure==null) finish(id);
-        else host.startAppWidgetConfigureActivityForResult(activity,id,0,CONFIGURE,null);
+        else {
+            Bundle options=null;
+            if (android.os.Build.VERSION.SDK_INT>=34) {
+                android.app.ActivityOptions launch=android.app.ActivityOptions.makeBasic();
+                launch.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                options=launch.toBundle();
+            }
+            host.startAppWidgetConfigureActivityForResult(activity,id,0,CONFIGURE,options);
+        }
     }
     private void finish(int id) {
         disable();
