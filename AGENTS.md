@@ -4,7 +4,7 @@
 
 - 개발 폴더는 `C:\DEV\CodexApps\durobo`, 원격은 `gy7604/KronoShelf-APK`, 기준 브랜치는 `main`이다. 사용자가 이전에 공유한 OneDrive의 Antigravity 프로젝트는 디자인 참고용이다.
 - 새 코딩 채팅에서는 설치된 Ponytail 스킬을 Full 모드로 적용한다. 이 PC의 스킬은 `~/.agents/skills/ponytail/SKILL.md`에 있다.
-- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.9(35)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
+- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 2.0(36)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
 
 ## 버전 규칙
 

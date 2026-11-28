@@ -73,25 +73,31 @@ public final class MillieMetadataService extends AccessibilityService {
                 pendingPackage="";
             }
         }
-        if (!viewer.equals(pkg)) return;
+        if (!viewer.equals(pkg) && !MOBILE.equals(pkg)) return;
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if (root==null || !pkg.contentEquals(String.valueOf(root.getPackageName()))) return;
+        if (MOBILE.equals(pkg)) {
+            // Both Millie viewer layouts nest the title inside layer_title_content.
+            for (String container:new String[]{"layer_title_content","viewer_top_bar"}) {
+                for (AccessibilityNodeInfo bar:root.findAccessibilityNodeInfosByViewId(pkg+":id/"+container)) {
+                    String title=oneTitle(bar,pkg+":id/tv_title");
+                    if (!title.isEmpty()) { record(pkg,title,""); return; }
+                }
+            }
+            return;
+        }
         String titleId=ReaderLinks.titleId(pkg);
         if (!titleId.isEmpty()) {
             String title=oneTitle(root,pkg+":id/"+titleId);
             if (!title.isEmpty()) record(pkg,title,"");
             return;
         }
-        String barId=pkg+":id/"+(MOBILE.equals(pkg)?"viewer_top_bar":"epub_navibar");
+        String barId=pkg+":id/"+"epub_navibar";
         for (AccessibilityNodeInfo bar:root.findAccessibilityNodeInfosByViewId(barId)) {
             if (!bar.isVisibleToUser()) continue;
-            String title;
-            if (MOBILE.equals(pkg)) title=oneTitle(bar,pkg+":id/tv_title");
-            else {
-                Set<String> labels=new LinkedHashSet<>();
-                barLabels(bar,labels,0);
-                title=labels.size()==1 ? labels.iterator().next() : "";
-            }
+            Set<String> labels=new LinkedHashSet<>();
+            barLabels(bar,labels,0);
+            String title=labels.size()==1 ? labels.iterator().next() : "";
             if (!title.isEmpty()) record(pkg,title,"");
         }
     }
