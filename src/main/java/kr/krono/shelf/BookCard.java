@@ -23,7 +23,7 @@ public class BookCard extends FrameLayout {
         switch(event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 downX=event.getX(); downY=event.getY(); tracking=true;
-                postDelayed(hold,3000);
+                postDelayed(hold,2000);
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (Math.hypot(event.getX()-downX,event.getY()-downY)<=ViewConfiguration.get(getContext()).getScaledTouchSlop()) return true;
@@ -32,7 +32,7 @@ public class BookCard extends FrameLayout {
                 removeCallbacks(hold);
                 if (tracking) {
                     tracking=false;
-                    // Dispatch the tap only after ruling out a three-second hold.
+                    // Dispatch the tap only after ruling out a long press.
                     MotionEvent down=MotionEvent.obtain(event);
                     down.setAction(MotionEvent.ACTION_DOWN);
                     super.dispatchTouchEvent(down);

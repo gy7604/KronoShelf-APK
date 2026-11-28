@@ -2,6 +2,15 @@ package kr.krono.shelf;
 
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.AtomicFile;
+import android.view.View;
+import android.widget.ImageView;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
 import android.widget.TextView;
 import java.io.IOException;
 import java.text.Normalizer;
@@ -49,33 +58,100 @@ final class BookAuthorLookup {
                 .toLowerCase(java.util.Locale.ROOT);
     }
 
-    private static String search(String title) throws IOException {
+    private static Elements results(String query) throws IOException {
         String url=Uri.parse("https://search.kyobobook.co.kr/search").buildUpon()
-                .appendQueryParameter("keyword",title).build().toString();
+                .appendQueryParameter("keyword",query).build().toString();
         Document page=Jsoup.connect(url).userAgent("BamtiLibrary/1.2 (book metadata lookup)")
                 .timeout(10000).maxBodySize(4*1024*1024).get();
         Element summary=page.selectFirst("#result_contents[data-total-count]");
         if (summary==null) throw new IOException("Missing catalog results");
         Elements books=page.select("li.prod_item");
         int total=Integer.parseInt(summary.attr("data-total-count").replace(",",""));
-        if (total>books.size()) return "";
+        return total>books.size() ? new Elements() : books;
+    }
+
+    private static String search(String title) throws IOException {
+        Elements books=results(title);
         String wanted=normalize(title);
         Set<String> candidates=new HashSet<>();
         for (Element book:books) {
             Element name=book.selectFirst(".prod_info [id^=cmdtName_]");
             if (name==null || !normalize(name.text()).equals(wanted)) continue;
-            Set<String> names=new LinkedHashSet<>();
-            String person="";
-            for (Element part:book.select(".prod_author_info a.author, .prod_author_info span.type")) {
-                if (part.hasClass("author")) person=part.text().trim();
-                else {
-                    if (part.text().startsWith("저자") && !person.isEmpty()) names.add(person);
-                    person="";
-                }
-            }
+            Set<String> names=authors(book);
             if (names.isEmpty()) return "";
             candidates.add(String.join(", ",names));
         }
         return candidates.size()==1 ? candidates.iterator().next() : "";
+    }
+
+    private static Set<String> authors(Element book) {
+        Set<String> names=new LinkedHashSet<>();
+        String person="";
+        for (Element part:book.select(".prod_author_info a.author, .prod_author_info span.type")) {
+            if (part.hasClass("author")) person=part.text().trim();
+            else {
+                if (part.text().startsWith("저자") && !person.isEmpty()) names.add(person);
+                person="";
+            }
+        }
+        return names;
+    }
+
+    static String coverIsbn(Elements books,String title,String author) {
+        for (Element book:books) {
+            Element name=book.selectFirst(".prod_info [id^=cmdtName_]");
+            if (name==null || !normalize(name.text()).equals(normalize(title))) continue;
+            Set<String> names=authors(book);
+            if (names.isEmpty() || !normalize(String.join(", ",names)).equals(normalize(author))) continue;
+            Element image=book.selectFirst(".prod_thumb_box img[data-kbbfn-bid]");
+            if (image==null) continue;
+            String type=image.attr("data-kbbfn-type");
+            if (!"KOR".equals(type) && !"EBK".equals(type)) continue;
+            String isbn=image.attr("data-kbbfn-bid");
+            if (isbn.matches("97[89][0-9]{10}")) return isbn;
+        }
+        return "";
+    }
+
+    static void displayCover(ShelfActivity activity,String title,String author,ImageView image) {
+        if (title.isEmpty() || title.length()>180 || author.trim().isEmpty()) return;
+        String key=UUID.nameUUIDFromBytes((normalize(title)+"\n"+normalize(author))
+                .getBytes(StandardCharsets.UTF_8)).toString();
+        if (key.equals(image.getTag())) return;
+        image.setTag(key);
+        SharedPreferences cache=activity.getSharedPreferences("book_catalog",0);
+        worker.execute(()->{
+            AtomicFile file=new AtomicFile(new File(activity.getCacheDir(),"cover-"+key+".jpg"));
+            Bitmap bitmap=BitmapFactory.decodeFile(file.getBaseFile().getPath());
+            if (bitmap==null) {
+                if (cache.getLong("cover-retry-"+key,0)>System.currentTimeMillis()) return;
+                long retry=5*60*1000L;
+                try {
+                    String isbn=coverIsbn(results(title+" "+author),title,author);
+                    if (isbn.isEmpty()) retry=24*60*60*1000L;
+                    else {
+                        byte[] bytes=Jsoup.connect("https://contents.kyobobook.co.kr/sih/fit-in/400x0/pdt/"+isbn+".jpg")
+                                .timeout(10000).maxBodySize(1024*1024).ignoreContentType(true).execute().bodyAsBytes();
+                        bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+                        if (bitmap!=null) {
+                            FileOutputStream out=file.startWrite();
+                            try { out.write(bytes); file.finishWrite(out); }
+                            catch (IOException e) { file.failWrite(out); throw e; }
+                        }
+                    }
+                } catch (IOException | RuntimeException unavailable) { /* Retry on a later home visit. */ }
+                if (bitmap==null) {
+                    cache.edit().putLong("cover-retry-"+key,System.currentTimeMillis()+retry).apply();
+                    return;
+                }
+            }
+            Bitmap cover=bitmap;
+            activity.runOnUiThread(()->{
+                if (image.isAttachedToWindow() && key.equals(image.getTag())) {
+                    image.setImageBitmap(cover);
+                    ((View)image.getParent()).setVisibility(View.VISIBLE);
+                }
+            });
+        });
     }
 }

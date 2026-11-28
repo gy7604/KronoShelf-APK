@@ -224,14 +224,18 @@ public class ShelfActivity extends Activity {
             author.setTag(key);
             String credit=prefs.getString("author-"+key,observed.isEmpty()?"":stored("observedAuthor"));
             author.setText(credit);
+            String art=stored("cover-"+key);
+            ImageView coverImage=findViewById(R.id.iv_book_cover);
+            boolean catalogCover=MillieMetadataService.EINK.equals(pkg) && art.isEmpty();
+            if (catalogCover) BookAuthorLookup.displayCover(this,shown,credit,coverImage);
             if (credit.isEmpty() && !observed.isEmpty()) author.getViewTreeObserver().addOnPreDrawListener(()->{
                 String found=BookAuthorLookup.resolve(this,shown,author);
                 if (!TextUtils.equals(author.getText(),found)) author.setText(found);
+                if (catalogCover) BookAuthorLookup.displayCover(this,shown,found,coverImage);
                 return true;
             });
             String app=stored("reader-"+key);
             ((TextView)findViewById(R.id.tv_book_app)).setText((app.isEmpty()?ReaderLinks.names.getOrDefault(pkg,"밀리의서재"):label(app))+"  ›");
-            String art=stored("cover-"+key);
             if (!art.isEmpty()) {
                 byte[] bytes=Base64.decode(art,Base64.DEFAULT);
                 ((ImageView)findViewById(R.id.iv_book_cover)).setImageBitmap(BitmapFactory.decodeByteArray(bytes,0,bytes.length));
