@@ -34,15 +34,15 @@ final class BookAuthorLookup {
         if (key.isEmpty() || title.length()>180) return "";
         SharedPreferences cache=activity.getSharedPreferences("book_catalog",0);
         String found=cache.getString("credit-"+key,"");
-        if (!found.isEmpty() || cache.getLong("retry-"+key,0)>System.currentTimeMillis() || !pending.add(key)) return found;
+        if (!found.isEmpty() || cache.getLong("author-retry-v2-"+key,0)>System.currentTimeMillis() || !pending.add(key)) return found;
         worker.execute(()->{
             long delay=24*60*60*1000L;
             String result="";
             try { result=search(title); }
             catch (IOException | RuntimeException unavailable) { delay=5*60*1000L; }
             SharedPreferences.Editor edit=cache.edit();
-            if (result.isEmpty()) edit.putLong("retry-"+key,System.currentTimeMillis()+delay);
-            else edit.putString("credit-"+key,result).remove("retry-"+key);
+            if (result.isEmpty()) edit.putLong("author-retry-v2-"+key,System.currentTimeMillis()+delay);
+            else edit.putString("credit-"+key,result).remove("author-retry-v2-"+key);
             edit.apply();
             activity.runOnUiThread(()->{
                 pending.remove(key);
@@ -58,30 +58,55 @@ final class BookAuthorLookup {
                 .toLowerCase(java.util.Locale.ROOT);
     }
 
-    private static Elements results(String query) throws IOException {
+    private static Document page(String query,String target,int number) throws IOException {
         String url=Uri.parse("https://search.kyobobook.co.kr/search").buildUpon()
-                .appendQueryParameter("keyword",query).build().toString();
-        Document page=Jsoup.connect(url).userAgent("BamtiLibrary/1.2 (book metadata lookup)")
+                .appendQueryParameter("keyword",query).appendQueryParameter("target",target)
+                .appendQueryParameter("page",Integer.toString(number)).build().toString();
+        return Jsoup.connect(url).userAgent("BamtiLibrary/1.2 (book metadata lookup)")
                 .timeout(10000).maxBodySize(4*1024*1024).get();
+    }
+
+    private static int total(Document page) throws IOException {
         Element summary=page.selectFirst("#result_contents[data-total-count]");
         if (summary==null) throw new IOException("Missing catalog results");
+        return Integer.parseInt(summary.attr("data-total-count").replace(",",""));
+    }
+
+    private static Elements results(String query) throws IOException {
+        Document page=page(query,"total",1);
         Elements books=page.select("li.prod_item");
-        int total=Integer.parseInt(summary.attr("data-total-count").replace(",",""));
-        return total>books.size() ? new Elements() : books;
+        return total(page)>books.size() ? new Elements() : books;
+    }
+
+    private static String catalogTitle(String text) {
+        return normalize(text).replaceFirst("\\((개정판|개정증보판|양장특별판|큰글자도서|스페셜에디션)\\)$","");
     }
 
     private static String search(String title) throws IOException {
-        Elements books=results(title);
-        String wanted=normalize(title);
-        Set<String> candidates=new HashSet<>();
-        for (Element book:books) {
-            Element name=book.selectFirst(".prod_info [id^=cmdtName_]");
-            if (name==null || !normalize(name.text()).equals(wanted)) continue;
-            Set<String> names=authors(book);
-            if (names.isEmpty()) return "";
-            candidates.add(String.join(", ",names));
+        String wanted=catalogTitle(title);
+        for (String target:new String[]{"ebook","total"}) {
+            Set<String> seen=new HashSet<>();
+            Set<String> credits=new HashSet<>();
+            for (int number=1; ; number++) {
+                Document page=page(title,target,number);
+                int count=total(page);
+                for (Element book:page.select("li.prod_item")) {
+                    Element name=book.selectFirst(".prod_info [id^=cmdtName_]");
+                    if (name==null || !seen.add(name.id())) throw new IOException("Incomplete catalog page");
+                    if (!wanted.equals(catalogTitle(name.text()))) continue;
+                    Element item=book.selectFirst("input[data-code]");
+                    if (item==null || !java.util.Arrays.asList("KOR","ENG","EBK").contains(item.attr("data-code"))) continue;
+                    Set<String> names=authors(book);
+                    if (names.isEmpty()) return "";
+                    credits.add(String.join(", ",names));
+                    if (credits.size()>1) return "";
+                }
+                if (seen.size()>=count) break;
+                if (page.selectFirst("li.prod_item")==null || number>=50) throw new IOException("Incomplete catalog search");
+            }
+            if (credits.size()==1) return credits.iterator().next();
         }
-        return candidates.size()==1 ? candidates.iterator().next() : "";
+        return "";
     }
 
     private static Set<String> authors(Element book) {
