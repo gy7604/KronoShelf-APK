@@ -4,7 +4,7 @@
 
 - 개발 폴더는 `C:\DEV\CodexApps\durobo`, 원격은 `gy7604/KronoShelf-APK`, 기준 브랜치는 `main`이다. 사용자가 이전에 공유한 OneDrive의 Antigravity 프로젝트는 디자인 참고용이다.
 - 새 코딩 채팅에서는 설치된 Ponytail 스킬을 Full 모드로 적용한다. 이 PC의 스킬은 `~/.agents/skills/ponytail/SKILL.md`에 있다.
-- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.4(30)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
+- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.5(31)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
 
 ## 버전 규칙
 
@@ -15,7 +15,7 @@ Bamti Library의 1.3(versionCode 29, GitHub 태그 v29)부터 이 규칙을 적�
 | 위치 | 동작과 유지할 사항 |
 | --- | --- |
 | src/main/res/layout/shelf_home.xml, ShelfActivity.java | 상단 시계·상태 아이콘, 중앙 정렬한 오늘 독서 시간, 280dp 책 카드, 월간 달력, 한 줄의 즐겨찾기 4개. 전체 앱은 시계 메뉴로 연다. 화면에 편집 버튼이나 즐겨찾기 제목을 추가하지 않는다. |
-| BookCard.java, ShelfActivity.java | 카드 어느 곳이든 3초간 눌러 표지·제목·저자·독서 앱을 편집한다. 책별 수정값은 로컬에 저장한다. 다이얼 회전으로 항목을 선택하고, 전체 앱의 페이지 경계에서 다음 페이지로 넘어간다. |
+| BookCard.java, ShelfActivity.java | 카드 어느 곳이든 3초간 눌러 표지·제목·저자·독서 앱을 편집한다. 책별 수정값은 로컬에 저장한다. 홈은 다이얼 회전·누름을 무시한다. 전체 앱에서 다이얼 회전으로 항목을 선택하고, 전체 앱의 페이지 경계에서 다음 페이지로 넘어간다. |
 | RecentBook.java | 밀리의서재 일반판 최근 책 위젯을 연결한다. 위젯의 표지·텍스트와 기존 책별 저장값을 처리한다. 1.3부터 OCR 엔진을 포함하지 않는다. 새 책의 표지만 제공되면 제목 입력이 필요하다. 정상 제목을 탭하면 위젯의 책 열기 동작을 호출한다. 위젯이 실제 본문까지 열지는 밀리 앱의 동작에 달려 있다. |
 | BookAuthorLookup.java | 저자 정보와 기존 저장값이 없으면 교보문고에 책 제목을 보내 검색한다. 제목을 대조하고 다른 저자 후보가 있으면 자동 입력을 보류한다. 수동 입력을 우선하며 결과는 기기에 캐시한다. 사이트 구조가 바뀌면 파서 검증이 필요하다. |
 | ReadingTime.java, ReadingCalendar.java | 사용 정보 접근을 사용자가 허용하면 밀리 일반판 및 전자잉크판의 알려진 본문 Activity가 화면에 열린 시간을 계산한다. 화면 꺼짐·잠금을 제외하고 자정 경계를 분리한다. 최근 8일간 조회 가능한 이벤트에서 읽은 날짜를 기기에 누적한다. 실제 시선이나 페이지 진행률은 측정하지 않는다. |
@@ -45,18 +45,17 @@ $gradle = (Get-ChildItem "$base/gradle/wrapper/dists/gradle-8.11.1-bin/*/gradle-
 ```
 
 ```powershell
-$sign = "$env:ANDROID_HOME/build-tools/35.0.0/apksigner.bat"
-$unsigned = (Get-ChildItem build/outputs/apk/release/*unsigned.apk).FullName
-& $sign sign --ks "$env:USERPROFILE/.android/debug.keystore" --ks-key-alias AndroidDebugKey --out BamtiLibrary.apk $unsigned
-& $sign verify --print-certs BamtiLibrary.apk
+$apk = ./package-release.ps1
 $adb = "$env:ANDROID_HOME/platform-tools/adb.exe"
 & $adb devices -l
 # 기존 Krono의 일련번호. 연결 상태와 모델 확인 후 이 기기만 지정한다.
 $krono = "8ef4056a"
 & $adb -s $krono shell getprop ro.product.model
-& $adb -s $krono install --no-incremental -r BamtiLibrary.apk
+& $adb -s $krono install --no-incremental -r $apk
 & $adb -s $krono shell am start -W -n kr.krono.shelf/.ShelfActivity
 ```
+
+새 정식 APK는 항상 package-release.ps1로 만든다. 이 스크립트는 패키지·서명을 확인한 후 로컬에 최신 및 직전 versionCode의 정식 APK를 보관하고 더 오래된 배포본과 짝이 되는 .idsig를 정리한다. GitHub 릴리스 이력은 유지한다.
 
 빌드·서명·검증·설치 단계가 각각 성공한 뒤 다음 단계로 진행한다. 서명 충돌 시 삭제 후 재설치는 기존 앱 데이터를 지우므로 중단하고 기존 서명을 확인한다. 이미 배포한 v28 APK의 SHA-256은 `2c8d3b9e4bcef1053e43507136cb6ca2237057d457ff26cf1b048516a4bb96ec`이다.
 

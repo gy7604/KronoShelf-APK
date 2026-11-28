@@ -20,9 +20,8 @@ import java.util.*;
 public class ShelfActivity extends Activity {
     static final int HOME=0, EDIT=1, ALL=2, READER=3, FAVORITE=4;
     static final String AIRPLANE=android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS;
-    int screen, page, slot, homeIndex, appIndex, pageSize;
+    int screen, page, slot, appIndex, pageSize;
     final List<View> pageTargets = new ArrayList<>();
-    final List<View> homeTargets = new ArrayList<>();
     View dialTarget;
     View pressedTarget;
     String title="", reader="", cover="";
@@ -39,7 +38,7 @@ public class ShelfActivity extends Activity {
         recent=new RecentBook(this);
         updater=new ShelfUpdate(this);
         if (state!=null) {
-            appIndex=state.getInt("appIndex"); homeIndex=state.getInt("homeIndex"); screen=state.getInt("screen"); page=state.getInt("page"); slot=state.getInt("slot");
+            appIndex=state.getInt("appIndex"); screen=state.getInt("screen"); page=state.getInt("page"); slot=state.getInt("slot");
             editingKey=state.getString("editKey","manual-book"); authorDraft=state.getString("editAuthor",""); initialAuthor=state.getString("initialAuthor",""); initialTitle=state.getString("initialTitle","");
             title=state.getString("title",""); reader=state.getString("reader",""); cover=state.getString("cover","");
         }
@@ -143,7 +142,7 @@ public class ShelfActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b); draft();
-        b.putInt("appIndex",appIndex); b.putInt("homeIndex",homeIndex); b.putInt("screen",screen); b.putInt("page",page); b.putInt("slot",slot);
+        b.putInt("appIndex",appIndex); b.putInt("screen",screen); b.putInt("page",page); b.putInt("slot",slot);
         b.putString("editKey",editingKey); b.putString("editAuthor",authorDraft); b.putString("initialAuthor",initialAuthor); b.putString("initialTitle",initialTitle);
         b.putString("title",title); b.putString("reader",reader); b.putString("cover",cover);
     }
@@ -175,7 +174,7 @@ public class ShelfActivity extends Activity {
         line.addView(right,new LinearLayout.LayoutParams(0,-2,1)); body.addView(line);
     }
     void draw() {
-        draft(); input=null; authorInput=null; pressedTarget=null; dialTarget=null; homeTargets.clear(); pageTargets.clear(); frame.removeAllViews();
+        draft(); input=null; authorInput=null; pressedTarget=null; dialTarget=null; pageTargets.clear(); frame.removeAllViews();
         WindowInsetsController bars = getWindow().getInsetsController();
         if (bars != null) {
             if (screen == HOME) bars.hide(WindowInsets.Type.statusBars());
@@ -290,13 +289,10 @@ public class ShelfActivity extends Activity {
                 else try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
                 catch (ActivityNotFoundException e) { notice("기기 설정에서 기본 홈 앱을 선택하세요"); }
             }).setNegativeButton("닫기", null).show());
-        homeIndex = Math.min(homeIndex, homeTargets.size()-1);
-        selectDialTarget(homeTargets.get(homeIndex));
     }
 
     View bindHome(int id, Runnable action) {
         View view = findViewById(id);
-        homeTargets.add(view);
         view.setOnClickListener(v->action.run());
         return view;
     }
@@ -353,6 +349,33 @@ public class ShelfActivity extends Activity {
         } catch(Exception e){notice("표지를 읽을 수 없습니다");}
     }
     void pick(int mode) { hideKeyboard(); screen=mode; page=0; appIndex=0; draw(); }
+    void describeFileApp(Button button,String key) {
+        String name=label(key);
+        if (!name.trim().equals("파일") && !name.trim().equalsIgnoreCase("Files")) return;
+        ComponentName app=ComponentName.unflattenFromString(key);
+        String pkg=app.getPackageName();
+        String detail;
+        switch(pkg) {
+            case "com.android.documentsui":
+            case "com.google.android.documentsui": detail="Android 시스템 파일 관리자"; break;
+            case "com.google.android.apps.nbu.files": detail="Files by Google"; break;
+            default: detail=pkg.startsWith("com.durobo.") ? "DuRoBo · "+pkg : pkg;
+        }
+        for (Map.Entry<String,String> entry:labels.entrySet()) {
+            if (entry.getKey().equals(key) || !name.equals(entry.getValue())) continue;
+            ComponentName other=ComponentName.unflattenFromString(entry.getKey());
+            if (other.getPackageName().equals(pkg)) {
+                detail=app.getShortClassName();
+                break;
+            }
+            if ((pkg.equals("com.android.documentsui") || pkg.equals("com.google.android.documentsui"))
+                    && (other.getPackageName().equals("com.android.documentsui") || other.getPackageName().equals("com.google.android.documentsui"))) detail=pkg;
+        }
+        android.text.SpannableString caption=new android.text.SpannableString(name+"\n"+detail);
+        caption.setSpan(new android.text.style.RelativeSizeSpan(.8f),name.length()+1,caption.length(),0);
+        button.setText(caption);
+    }
+
     void list() {
         body.addView(text(screen==ALL?"전체 앱":screen==READER?"독서 앱 선택":"즐겨찾기 앱 선택",26,true)); gap(12);
         int available=frame.getHeight()-frame.getPaddingTop()-frame.getPaddingBottom();
@@ -371,7 +394,9 @@ public class ShelfActivity extends Activity {
                 if(screen==ALL) launch(k);
                 else if(screen==READER){reader=k; screen=EDIT; draw();}
                 else {prefs.edit().putString("fav"+slot,k).apply(); back();}
-            }); body.addView(app);
+            });
+            if (screen==ALL) describeFileApp(app,k);
+            body.addView(app);
             if (screen==ALL) {
                 pageTargets.add(app);
                 if (i==appIndex) selectDialTarget(app);
@@ -405,23 +430,18 @@ public class ShelfActivity extends Activity {
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_SCROLL && (screen == HOME || screen == ALL)) {
+            if (screen == HOME) return true;
             float ticks = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
             if (ticks == 0) ticks = event.getAxisValue(MotionEvent.AXIS_SCROLL);
             if (ticks != 0 && dialTarget != null) {
                 int step = ticks < 0 ? 1 : -1;
-                if (screen == HOME) {
-                    homeIndex = Math.max(0, Math.min(homeTargets.size()-1, homeIndex + step));
-                    selectDialTarget(homeTargets.get(homeIndex));
-                    dialTarget.requestRectangleOnScreen(new Rect(0, 0, dialTarget.getWidth(), dialTarget.getHeight()), true);
-                } else {
-                    int next = Math.max(0, Math.min(labels.size()-1, appIndex + step));
-                    if (next != appIndex) {
-                        appIndex = next;
-                        if (appIndex / pageSize != page) draw();
-                        else selectDialTarget(pageTargets.get(appIndex % pageSize));
-                    }
+                int next = Math.max(0, Math.min(labels.size()-1, appIndex + step));
+                if (next != appIndex) {
+                    appIndex = next;
+                    if (appIndex / pageSize != page) draw();
+                    else selectDialTarget(pageTargets.get(appIndex % pageSize));
                 }
-                android.util.Log.i("KronoDial", "scroll screen=" + screen + " index=" + (screen == HOME ? homeIndex : appIndex) + " page=" + page);
+                android.util.Log.i("KronoDial", "scroll screen=" + screen + " index=" + appIndex + " page=" + page);
                 return true;
             }
         }
@@ -431,8 +451,9 @@ public class ShelfActivity extends Activity {
     @Override public boolean dispatchKeyEvent(KeyEvent event) {
         InputDevice device = event.getDevice();
         if (event.getScanCode() == 250 && device != null && "gpio-keys".equals(device.getName())) {
+            if (screen == HOME) return true;
             android.util.Log.i("KronoDial", "dial key action=" + event.getAction());
-            if (dialTarget != null && (screen == HOME || screen == ALL)) {
+            if (dialTarget != null && screen == ALL) {
                 if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
                     pressedTarget = dialTarget;
                 if (event.getAction() == KeyEvent.ACTION_UP) {
