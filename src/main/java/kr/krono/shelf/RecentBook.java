@@ -111,8 +111,12 @@ final class RecentBook {
         widget.getViewTreeObserver().addOnPreDrawListener(()->{updateCaption(widget,caption,author,override); return true;});
         widget.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
             float density=activity.getResources().getDisplayMetrics().density;
-            if (r>l && b>t && (r-l!=or-ol || b-t!=ob-ot))
-                widget.updateAppWidgetSize(new Bundle(),Collections.singletonList(new SizeF((r-l)/density,(b-t)/density)));
+            if (r>l && b>t && (r-l!=or-ol || b-t!=ob-ot)) {
+                float width=(r-l)/density,height=(b-t)/density;
+                if (android.os.Build.VERSION.SDK_INT>=31)
+                    widget.updateAppWidgetSize(new Bundle(),Collections.singletonList(new SizeF(width,height)));
+                else widget.updateAppWidgetSize(new Bundle(),Math.round(width),Math.round(height),Math.round(width),Math.round(height));
+            }
         });
         return true;
     }
@@ -166,9 +170,9 @@ final class RecentBook {
             value=!TextUtils.isEmpty(supplied) ? supplied.toString() : key==null ? "" : activity.prefs.getString("cover-title-v1-"+key,"책 제목 입력");
         if (!TextUtils.equals(value,caption.getText())) {
             SpannableString title=new SpannableString(value);
-            Matcher words=TITLE_WORD.matcher(value);
-            while (words.find()) {
-                title.setSpan(LineBreakConfigSpan.createNoBreakSpan(),words.start(),words.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            if (android.os.Build.VERSION.SDK_INT>=35) {
+                Matcher words=TITLE_WORD.matcher(value);
+                while (words.find()) title.setSpan(LineBreakConfigSpan.createNoBreakSpan(),words.start(),words.end(),Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             caption.setText(title);
         }

@@ -16,7 +16,7 @@ final class ReaderLinks {
         names.put("com.yes24.ebook.fourth","YES24 eBook");
     }
     static Set<String> enabled(SharedPreferences prefs) {
-        return prefs.getStringSet("readerLinks",Set.of(MillieMetadataService.MOBILE,MillieMetadataService.EINK));
+        return prefs.getStringSet("readerLinks",new HashSet<>(Arrays.asList(MillieMetadataService.MOBILE,MillieMetadataService.EINK)));
     }
     static void choose(ShelfActivity activity) {
         String[] pkgs=names.keySet().toArray(new String[0]);
@@ -46,12 +46,12 @@ final class ReaderLinks {
         if(cls==null || pkg==null) return false;
         String suffix=cls.substring(cls.lastIndexOf('.')+1);
         switch(pkg) {
-            case MillieMetadataService.MOBILE: return cls.startsWith(pkg+".") && Set.of("MillieViewerActivity","StoryViewerActivity","WebtoonViewerActivity","PdfViewerActivity").contains(suffix);
-            case MillieMetadataService.EINK: return cls.startsWith(pkg+".") && Set.of("EPubViewActivity","PDFViewActivity","StoryViewActivity").contains(suffix);
-            case "com.initialcoms.ridi": case "com.ridi.books.onestore": return cls.startsWith("com.ridi.books.viewer.reader.") && Set.of("EPubReaderActivity","PDFReaderActivity","ComicBookReaderActivity").contains(suffix);
-            case "kr.co.kyobobook.KEL": return cls.startsWith("com.kyobo.ebook.kel.viewer.") && Set.of("B2BViewerEpubMainActivity","B2BViewerPdfMainActivity").contains(suffix);
-            case "com.kyobo.ebook.eink": case "com.kyobo.ebook.common.b2c": return cls.startsWith("com.kyobo.ebook.common.b2c.viewer.") && Set.of("ViewerEpubMainActivity","ViewerPdfMainActivity","ViewerComicMainActivity").contains(suffix);
-            case "com.yes24.ebook.fourth": return cls.startsWith(pkg+".ui.viewer.") && Set.of("EpubActivity","PDFActivity","ComicActivity").contains(suffix);
+            case MillieMetadataService.MOBILE: return cls.startsWith(pkg+".") && Arrays.asList("MillieViewerActivity","StoryViewerActivity","WebtoonViewerActivity","PdfViewerActivity").contains(suffix);
+            case MillieMetadataService.EINK: return cls.startsWith(pkg+".") && Arrays.asList("EPubViewActivity","PDFViewActivity","StoryViewActivity").contains(suffix);
+            case "com.initialcoms.ridi": case "com.ridi.books.onestore": return cls.startsWith("com.ridi.books.viewer.reader.") && Arrays.asList("EPubReaderActivity","PDFReaderActivity","ComicBookReaderActivity").contains(suffix);
+            case "kr.co.kyobobook.KEL": return cls.startsWith("com.kyobo.ebook.kel.viewer.") && Arrays.asList("B2BViewerEpubMainActivity","B2BViewerPdfMainActivity").contains(suffix);
+            case "com.kyobo.ebook.eink": case "com.kyobo.ebook.common.b2c": return cls.startsWith("com.kyobo.ebook.common.b2c.viewer.") && Arrays.asList("ViewerEpubMainActivity","ViewerPdfMainActivity","ViewerComicMainActivity").contains(suffix);
+            case "com.yes24.ebook.fourth": return cls.startsWith(pkg+".ui.viewer.") && Arrays.asList("EpubActivity","PDFActivity","ComicActivity").contains(suffix);
             case "kr.co.aladin.ebook": return cls.equals("kr.co.aladin.epubreader.readonbook.bookrender.ReadONBookRenderActivity") || cls.equals(pkg+".cpviewer.ViewerActivity");
             default: return false;
         }

@@ -4,7 +4,7 @@
 
 - 개발 폴더는 `C:\DEV\CodexApps\durobo`, 원격은 `gy7604/KronoShelf-APK`, 기준 브랜치는 `main`이다. 사용자가 이전에 공유한 OneDrive의 Antigravity 프로젝트는 디자인 참고용이다.
 - 새 코딩 채팅에서는 설치된 Ponytail 스킬을 Full 모드로 적용한다. 이 PC의 스킬은 `~/.agents/skills/ponytail/SKILL.md`에 있다.
-- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.6(32)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
+- 2026-11-29 기준 앱 이름은 Bamti Library, 패키지는 `kr.krono.shelf`, 버전은 1.7(33)이다. 이후 작업에서는 build.gradle, Git 상태, 설치 기기 버전을 다시 확인한다.
 
 ## 버전 규칙
 
@@ -25,7 +25,7 @@ Bamti Library의 1.3(versionCode 29, GitHub 태그 v29)부터 이 규칙을 적�
 
 ## 빌드와 설치 (Windows PowerShell)
 
-Gradle 래퍼는 포함되지 않는다. Gradle 8.11.1, Android SDK Platform 35, Build Tools 35.0.0 및 AGP 8.9.2와 호환되는 JDK(17 이상)를 사용한다. 이 PC의 기존 도구는 아래와 같이 선택한다. 새 PC는 해당 버전의 도구를 준비하고 경로를 맞춘다.
+최소 Android 9(API 28), 타깃 Android 15(API 35)다. Gradle 래퍼는 포함되지 않는다. Gradle 8.11.1, Android SDK Platform 35, Build Tools 35.0.0 및 AGP 8.9.2와 호환되는 JDK(17 이상)를 사용한다. 이 PC의 기존 도구는 아래와 같이 선택한다. 새 PC는 해당 버전의 도구를 준비하고 경로를 맞춘다.
 
 ```powershell
 $base = "$env:LOCALAPPDATA/CodexAndroidVerification"

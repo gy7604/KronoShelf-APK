@@ -44,8 +44,9 @@ public class ShelfActivity extends Activity {
         }
         frame=new LinearLayout(this);
         frame.setBackgroundColor(-1);
-        frame.setOnApplyWindowInsetsListener((v,insets)->{
-            applyPadding(insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()));
+        if (android.os.Build.VERSION.SDK_INT >= 30) frame.setOnApplyWindowInsetsListener((v,insets)->{
+            android.graphics.Insets pad=insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            frame.setPadding(pad.left,pad.top,pad.right,pad.bottom);
             return insets;
         });
         frame.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,or,ob)->{
@@ -120,7 +121,6 @@ public class ShelfActivity extends Activity {
             draw();
         }
     }
-    void applyPadding(android.graphics.Insets i) { frame.setPadding(i.left,i.top,i.right,i.bottom); }
     @Override protected void onResume() {
         super.onResume();
         Intent query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -148,7 +148,7 @@ public class ShelfActivity extends Activity {
     }
     int dp(int n) { return Math.round(n*getResources().getDisplayMetrics().density); }
     LinearLayout column() {
-        LinearLayout v=new LinearLayout(this); v.setOrientation(1); return v;
+        LinearLayout v=new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL); return v;
     }
     TextView text(String s,int size,boolean bold) {
         TextView v=new TextView(this); v.setText(s); v.setTextSize(size); v.setTextColor(0xff000000);
@@ -175,11 +175,9 @@ public class ShelfActivity extends Activity {
     }
     void draw() {
         draft(); input=null; authorInput=null; pressedTarget=null; dialTarget=null; pageTargets.clear(); frame.removeAllViews();
-        WindowInsetsController bars = getWindow().getInsetsController();
-        if (bars != null) {
-            if (screen == HOME) bars.hide(WindowInsets.Type.statusBars());
-            else bars.show(WindowInsets.Type.statusBars());
-        }
+        androidx.core.view.WindowInsetsControllerCompat bars=androidx.core.view.WindowCompat.getInsetsController(getWindow(),frame);
+        if (screen==HOME) bars.hide(androidx.core.view.WindowInsetsCompat.Type.statusBars());
+        else bars.show(androidx.core.view.WindowInsetsCompat.Type.statusBars());
         if (screen==HOME) { home(); return; }
         ScrollView scroll=new ScrollView(this); scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
         scroll.setVerticalScrollBarEnabled(false); scroll.setSmoothScrollingEnabled(false);
@@ -473,7 +471,12 @@ public class ShelfActivity extends Activity {
         catch(ActivityNotFoundException | SecurityException e){notice("앱을 열 수 없습니다");}
     }
     void hideKeyboard() { if(input!=null) getSystemService(InputMethodManager.class).hideSoftInputFromWindow(input.getWindowToken(),0); }
-    void back(){hideKeyboard(); if(screen==HOME){if (!getIntent().hasCategory(Intent.CATEGORY_HOME) && !getSystemService(android.app.role.RoleManager.class).isRoleHeld(android.app.role.RoleManager.ROLE_HOME)) finish();return;} screen=screen==READER?EDIT:HOME; draw();}
+    private boolean isDefaultHome() {
+        Intent home=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+        ComponentName component=home.resolveActivity(getPackageManager());
+        return component!=null && getPackageName().equals(component.getPackageName());
+    }
+    void back(){hideKeyboard(); if(screen==HOME){if (!getIntent().hasCategory(Intent.CATEGORY_HOME) && !isDefaultHome()) finish();return;} screen=screen==READER?EDIT:HOME; draw();}
     @Override public void onBackPressed(){back();}
 }
 

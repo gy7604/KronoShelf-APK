@@ -29,11 +29,13 @@ final class ReadingTime {
         ReadingCalendar calendar = new ReadingCalendar(activity, LocalDate.now(), history.getStringSet("days", java.util.Collections.emptySet()));
         String pkg = activity.getPackageName();
         AppOpsManager ops = activity.getSystemService(AppOpsManager.class);
-        if (ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), pkg) != AppOpsManager.MODE_ALLOWED) {
+        if (ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), pkg) != AppOpsManager.MODE_ALLOWED) {
             label.setText("오늘 독서 시간 · 사용 접근 허용");
             label.setOnClickListener(v -> {
                 try {
-                    activity.startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:" + pkg)));
+                    Intent settings=new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                    if (android.os.Build.VERSION.SDK_INT>=29) settings.setData(Uri.parse("package:"+pkg));
+                    activity.startActivity(settings);
                 } catch (ActivityNotFoundException e) {
                     activity.notice("설정에서 "+activity.getString(R.string.app_name)+"의 사용 정보 접근을 허용하세요");
                 }
