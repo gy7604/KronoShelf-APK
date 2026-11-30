@@ -42,6 +42,7 @@ public final class MillieMetadataService extends AccessibilityService {
         int type=event.getEventType();
         if (type==AccessibilityEvent.TYPE_VIEW_CLICKED) {
             if (!MOBILE.equals(pkg) && !EINK.equals(pkg)) return;
+            pendingPackage="";
             AccessibilityNodeInfo node=event.getSource();
             for (int depth=0; node!=null && depth<3; depth++,node=node.getParent()) {
                 if (!pkg.contentEquals(String.valueOf(node.getPackageName()))) return;
@@ -70,10 +71,10 @@ public final class MillieMetadataService extends AccessibilityService {
                 viewer=reading ? pkg : "";
                 if (reading && pkg.equals(pendingPackage) && SystemClock.elapsedRealtime()-selectedAt<15000)
                     record(pkg,pendingTitle,pendingAuthor);
-                pendingPackage="";
+                if (reading) pendingPackage="";
             }
         }
-        if (!viewer.equals(pkg) && !MOBILE.equals(pkg)) return;
+        if (!viewer.equals(pkg) && !MOBILE.equals(pkg) && !EINK.equals(pkg)) return;
         AccessibilityNodeInfo root=getRootInActiveWindow();
         if (root==null || !pkg.contentEquals(String.valueOf(root.getPackageName()))) return;
         if (MOBILE.equals(pkg)) {
@@ -114,8 +115,15 @@ public final class MillieMetadataService extends AccessibilityService {
         return text!=null && text.length()<=180 ? text.toString().trim() : "";
     }
     private static String oneTitle(AccessibilityNodeInfo parent,String id) {
-        java.util.List<AccessibilityNodeInfo> nodes=parent.findAccessibilityNodeInfosByViewId(id);
-        return nodes.size()==1 && nodes.get(0).isVisibleToUser() ? titleText(nodes.get(0)) : "";
+        String title="";
+        for (AccessibilityNodeInfo node:parent.findAccessibilityNodeInfosByViewId(id)) {
+            if (!node.isVisibleToUser()) continue;
+            String candidate=titleText(node);
+            if (candidate.isEmpty()) continue;
+            if (!title.isEmpty() && !title.equals(candidate)) return "";
+            title=candidate;
+        }
+        return title;
     }
     private void record(String pkg,String title,String author) {
         if (title.isEmpty()) return;

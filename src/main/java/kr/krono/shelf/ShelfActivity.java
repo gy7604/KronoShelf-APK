@@ -27,7 +27,6 @@ public class ShelfActivity extends Activity {
     String title="", reader="", cover="";
     LinearLayout frame, body;
     SharedPreferences prefs;
-    RecentBook recent;
     ShelfUpdate updater;
     EditText input;
     final Map<String,String> labels=new LinkedHashMap<>();
@@ -35,7 +34,7 @@ public class ShelfActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs=getSharedPreferences("shelf", MODE_PRIVATE);
-        recent=new RecentBook(this);
+        migrateLinkedBookEdits();
         updater=new ShelfUpdate(this);
         if (state!=null) {
             appIndex=state.getInt("appIndex"); screen=state.getInt("screen"); page=state.getInt("page"); slot=state.getInt("slot");
@@ -95,9 +94,29 @@ public class ShelfActivity extends Activity {
         }
     };
 
+    private final Runnable redrawBook=()->{ if (screen==HOME) draw(); };
+    private final SharedPreferences.OnSharedPreferenceChangeListener bookChanges=(settings,key)->{
+        if ("observedTitle".equals(key) || "observedPackage".equals(key) || "observedAuthor".equals(key)) {
+            frame.removeCallbacks(redrawBook);
+            frame.post(redrawBook);
+        }
+    };
+
+    private void migrateLinkedBookEdits() {
+        String legacy=stored("observedCover"), title=stored("observedTitle");
+        if (legacy.isEmpty() || title.isEmpty() || !MillieMetadataService.MOBILE.equals(stored("observedPackage"))) return;
+        String local="observed-"+MillieMetadataService.MOBILE+"-"+title;
+        SharedPreferences.Editor edit=prefs.edit();
+        for (String prefix:new String[]{"","author-","cover-","reader-"}) {
+            if (prefs.contains(prefix+legacy) && !prefs.contains(prefix+local))
+                edit.putString(prefix+local,stored(prefix+legacy));
+        }
+        edit.remove("observedCover").apply();
+    }
+
     @Override protected void onStart() {
         super.onStart();
-        recent.host.startListening();
+        prefs.registerOnSharedPreferenceChangeListener(bookChanges);
         NetworkRequest wifi = new NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build();
         getSystemService(ConnectivityManager.class).registerNetworkCallback(wifi, wifiCallback, new android.os.Handler(getMainLooper()));
         registerReceiver(airplaneReceiver, new IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED));
@@ -108,7 +127,7 @@ public class ShelfActivity extends Activity {
         unregisterReceiver(airplaneReceiver);
         getSystemService(ConnectivityManager.class).unregisterNetworkCallback(wifiCallback);
         wifiNetworks.clear();
-        recent.host.stopListening();
+        prefs.unregisterOnSharedPreferenceChangeListener(bookChanges);
         super.onStop();
     }
 
@@ -230,11 +249,7 @@ public class ShelfActivity extends Activity {
         BookCard card=findViewById(R.id.layout_continue_card);
         card.edit=this::beginEdit;
         String observed=stored("observedTitle"), pkg=stored("observedPackage");
-        boolean otherReader=!MillieMetadataService.MOBILE.equals(pkg) && !observed.isEmpty();
-        boolean automatic=!otherReader && recent.display(findViewById(R.id.layout_continue_card));
-        if (automatic) {
-            bindHome(R.id.layout_continue_card, recent::open);
-        } else if (!observed.isEmpty() || !stored("manual-book").isEmpty()) {
+        if (!observed.isEmpty() || !stored("manual-book").isEmpty()) {
             String key=observed.isEmpty()?"manual-book":"observed-"+pkg+"-"+observed;
             findViewById(R.id.layout_book_empty).setVisibility(View.GONE);
             findViewById(R.id.layout_book_filled).setVisibility(View.VISIBLE);
@@ -246,7 +261,7 @@ public class ShelfActivity extends Activity {
             author.setText(credit);
             String art=stored("cover-"+key);
             ImageView coverImage=findViewById(R.id.iv_book_cover);
-            boolean catalogCover=MillieMetadataService.EINK.equals(pkg) && art.isEmpty();
+            boolean catalogCover=(MillieMetadataService.MOBILE.equals(pkg) || MillieMetadataService.EINK.equals(pkg)) && art.isEmpty();
             if (catalogCover) BookAuthorLookup.displayCover(this,shown,credit,coverImage);
             if (credit.isEmpty() && !observed.isEmpty()) author.getViewTreeObserver().addOnPreDrawListener(()->{
                 String found=BookAuthorLookup.resolve(this,shown,author);
@@ -265,14 +280,8 @@ public class ShelfActivity extends Activity {
                 if (!app.isEmpty()) launch(app);
                 else { Intent i=getPackageManager().getLaunchIntentForPackage(pkg); if(i!=null) startActivity(i); }
             });
-        } else if (recent.available()) {
-            bindHome(R.id.layout_continue_card, recent::connect);
         } else {
-            ((TextView)findViewById(R.id.recent_book_hint)).setText("시계 메뉴의 도서 정보 연결에서 독서 앱을 선택하세요.");
-            findViewById(R.id.connect_recent_book).setVisibility(View.GONE);
-
-            card.setClickable(false);
-            card.setFocusable(false);
+            bindHome(R.id.layout_continue_card,()->ReaderLinks.choose(this));
         }
         int[] slots = {R.id.fav_slot_0, R.id.fav_slot_1, R.id.fav_slot_2, R.id.fav_slot_3};
         int[] icons = {R.id.fav_icon_0, R.id.fav_icon_1, R.id.fav_icon_2, R.id.fav_icon_3};
@@ -351,7 +360,6 @@ public class ShelfActivity extends Activity {
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(recent.result(request,result)) return;
         if(request==ShelfUpdate.PERMISSION) {updater.afterPermission();return;}
         if(request!=7 || result!=RESULT_OK || data==null || data.getData()==null) return;
         try {
