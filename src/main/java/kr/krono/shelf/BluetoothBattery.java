@@ -48,6 +48,7 @@ class BluetoothBattery {
     private final Runnable gattTimeout = this::closeGatt;
     private boolean started;
     private String label = "";
+    private String deviceName = "";
 
     BluetoothBattery(Activity activity, Runnable onChange) {
         this.activity = activity;
@@ -58,6 +59,11 @@ class BluetoothBattery {
         return label;
     }
 
+    String description() {
+        if (label.isEmpty()) return "";
+        return deviceName.isEmpty() ? "블루투스 배터리 " + label : deviceName + " 배터리 " + label;
+    }
+
     boolean hasPermission() {
         return Build.VERSION.SDK_INT < 31
             || activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED;
@@ -66,7 +72,7 @@ class BluetoothBattery {
     void requestPermission() {
         if (hasPermission()) {
             refresh();
-            String msg = label.isEmpty() ? "블루투스 배터리 표시가 켜져 있습니다" : "연결 기기: " + label;
+            String msg = label.isEmpty() ? "블루투스 배터리 표시가 켜져 있습니다" : description();
             Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -285,15 +291,19 @@ class BluetoothBattery {
 
     private void updateLabel() {
         String next = "";
+        String nextName = "";
         for (String addr : connected) {
             Integer level = levels.get(addr);
             if (level != null && level >= 0 && level <= 100) {
-                next = formatLabel(names.get(addr), level);
+                next = formatLabel(level);
+                String raw = names.get(addr);
+                nextName = raw == null ? "" : raw;
                 break;
             }
         }
-        if (!next.equals(label)) {
+        if (!next.equals(label) || !nextName.equals(deviceName)) {
             label = next;
+            deviceName = nextName;
             main.post(onChange);
         }
     }
@@ -310,22 +320,8 @@ class BluetoothBattery {
         return -1;
     }
 
-    static String formatLabel(String rawName, int level) {
+    static String formatLabel(int level) {
         if (level < 0 || level > 100) return "";
-        return shortName(rawName) + " " + level + "%";
-    }
-
-    static String shortName(String rawName) {
-        if (rawName == null) return "BT";
-        StringBuilder cleaned = new StringBuilder();
-        for (int i = 0; i < rawName.length(); i++) {
-            char c = rawName.charAt(i);
-            if (Character.isLetterOrDigit(c)) cleaned.append(c);
-            else if (cleaned.length() > 0) break;
-        }
-        if (cleaned.length() == 0) return "BT";
-        char first = cleaned.charAt(0);
-        int max = (first >= 0xAC00 && first <= 0xD7A3) ? 2 : 3;
-        return cleaned.length() <= max ? cleaned.toString() : cleaned.substring(0, max);
+        return level + "%";
     }
 }

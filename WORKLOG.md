@@ -54,3 +54,11 @@
 - 릴리스 `488426289`: https://github.com/gy7604/KronoShelf-APK/releases/tag/v41 . 비로그인 `releases/latest` API 조회(`v41`, `Bamti Library 2.5`) 및 다운로드 `KronoShelf.apk` SHA-256 일치 확인 완료. 직전 되돌릴 기준은 `v40` (`2.4`, `5168258`).
 - 미실행: Krono 실기기 앱 내 원격 업데이트 설치 및 블루투스 기기 배터리 표시 실확인.
 - 다음 할 일: Krono 시계 메뉴 → `업데이트 확인`으로 `2.5` 설치 후, 시계 메뉴 → `블루투스 배터리 표시` 권한 허용 및 실기기 표시 확인.
+
+## 2026-12-19 05:50 KST · Antigravity · 2.6 (v42) 블루투스 아이콘 + % 표시 배포
+
+- main, 시작 HEAD `51ae09a` (원격 기준 `1f76ea1`). 승인 범위: 상단바 블루투스 배터리를 `[BT 아이콘] 80%` 형태로 변경, `build.gradle` `2.6 (42)` 상향, 빌드·서명(`package-release.ps1`), `origin/main` 푸시 및 GitHub 공개 릴리스 `v42` (`KronoShelf.apk`) 게시.
+- 변경 파일: `src/main/res/drawable/ic_bluetooth.xml`(신규 20dp 단색 `#000000` 벡터), `src/main/res/layout/shelf_home.xml`(`bt_battery_group` 내 아이콘+숫자 배치), `src/main/java/kr/krono/shelf/BluetoothBattery.java`(`formatLabel(int)`로 `%`만 표시, 접근성/시계 메뉴 토스트용 `description()` 추가), `src/main/java/kr/krono/shelf/ShelfActivity.java`, `build.gradle`.
+- 서명·보관: `BamtiLibrary-2.6.apk` (SHA-256 `D580380273841978FB270E77B803E07FD96C58AE213786C7277DB9E7D40E2BEA`), 인증서 검증 통과. 직전 `2.5`와 최신 `2.6` 보관.
+- 검증: Gradle 8.11.1 + SDK 35 `assembleRelease --offline` 통과(R8·`lintVitalRelease`), `BluetoothBattery` 로직 `java -ea` 11개 assert 통과. 실기기(Krono) 업데이트 설치 및 아이콘+% 표시 실확인은 미실행.
+- 다음 할 일: Krono 시계 메뉴 → `업데이트 확인`으로 `2.6` 설치 후 상단바 블루투스 아이콘 + `%` 표시 확인.

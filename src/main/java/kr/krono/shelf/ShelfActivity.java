@@ -81,12 +81,16 @@ public class ShelfActivity extends Activity {
         findViewById(R.id.airplane_status).setVisibility(airplane ? View.VISIBLE : View.GONE);
     }
     private void refreshBluetoothBattery() {
+        View group = findViewById(R.id.bt_battery_group);
         TextView view = findViewById(R.id.bt_battery_status);
-        if (view == null || btBattery == null) return;
+        if (group == null || view == null || btBattery == null) return;
         String text = btBattery.label();
         boolean show = !text.isEmpty();
-        view.setVisibility(show ? View.VISIBLE : View.GONE);
-        if (show && !TextUtils.equals(view.getText(), text)) view.setText(text);
+        group.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show) {
+            if (!TextUtils.equals(view.getText(), text)) view.setText(text);
+            group.setContentDescription(btBattery.description());
+        }
     }
     private final BroadcastReceiver batteryReceiver=new BroadcastReceiver() {
         @Override public void onReceive(Context context,Intent intent) {
