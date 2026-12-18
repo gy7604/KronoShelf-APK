@@ -62,3 +62,10 @@
 - 서명·보관: `BamtiLibrary-2.6.apk` (SHA-256 `D580380273841978FB270E77B803E07FD96C58AE213786C7277DB9E7D40E2BEA`), 인증서 검증 통과. 직전 `2.5`와 최신 `2.6` 보관.
 - 검증: Gradle 8.11.1 + SDK 35 `assembleRelease --offline` 통과(R8·`lintVitalRelease`), `BluetoothBattery` 로직 `java -ea` 11개 assert 통과. 실기기(Krono) 업데이트 설치 및 아이콘+% 표시 실확인은 미실행.
 - 다음 할 일: Krono 시계 메뉴 → `업데이트 확인`으로 `2.6` 설치 후 상단바 블루투스 아이콘 + `%` 표시 확인.
+
+## 2026-12-19 06:04 KST · Antigravity · 2.6 (v42) 실기기 정상 확인 및 인수인계 완료
+
+- main, 기준 HEAD `83588c228358a1bf191b323f26a07d096c0e5308` (`origin/main` 최신 반영 완료, `.cursor/` 미추적 유지).
+- 실기기 확인: 사용자가 Krono에서 `Bamti Library 2.6 (v42)` 원격 업데이트 설치 및 상단바 블루투스 아이콘 + `%` 표시 정상 동작 확인.
+- 승인 범위: 최신 소스 Git 상태 확인·동기화 및 인수인계 문서(`WORKLOG.md`, `WorkHandoff`, 옵시디언 로그) 갱신.
+- 다음 할 일: 기존 이월 항목(두 기기 홈 카드 유지 확인, `KronoPaperLauncher` 스마트 다이얼 확인) 필요 시 진행.
