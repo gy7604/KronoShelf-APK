@@ -46,3 +46,11 @@
 - 변경 파일: `src/main/AndroidManifest.xml`(`BLUETOOTH` maxSdk 30, `BLUETOOTH_CONNECT` 추가), `src/main/java/kr/krono/shelf/BluetoothBattery.java`(신규: `BATTERY_LEVEL_CHANGED`·`BluetoothHeadset` 벤더 이벤트·BLE GATT `0x180F/0x2A19` 1회 조회·단축 이름 포맷), `src/main/res/layout/shelf_home.xml`(`bt_battery_status` 단일 `TextView` 추가), `src/main/java/kr/krono/shelf/ShelfActivity.java`(생명주기 연동 및 시계 메뉴 `블루투스 배터리 표시` 권한 요청 항목 추가).
 - 검증: Gradle 8.11.1 + Android SDK 35 `assembleRelease --offline` 통과(R8·리소스 축소·`lintVitalRelease` 포함), `BluetoothBattery` 순수 로직(`shortName`/`formatLabel`/`parseVendorBattery`) `java -ea` 16개 assert 통과. 실기기(Krono) 블루투스 연결 테스트 및 정식 서명·설치·릴리스 배포는 미실행.
 - 다음 할 일: 사용자 승인 시 버전 2.5(41) 올림·서명(`package-release.ps1`)·Krono 설치 및 실기기 블루투스 기기(페이지 터너/이어폰) 배터리 표시 확인.
+
+## 2026-12-19 05:18 KST · Antigravity · 2.5 (v41) 배포 완료
+
+- main `1f76ea1082766ffd3e22f3212c6af065021bc3d8` (`715240f` 포함). 승인 범위: `build.gradle` `2.5 (41)` 상향·커밋, `assembleRelease --offline` 빌드, `package-release.ps1` 서명·검증, `origin/main` 푸시, GitHub 공개 릴리스 `v41` (`KronoShelf.apk`) 게시 및 게시 후 검증(ADB 기기 설치 제외).
+- 서명·보관: 인증서 SHA-256 `9b76be478ce899ab17caba5282606b08d7f6feba074a94e9790017db2b77a69d` 검증 통과, `BamtiLibrary-2.5.apk` (347,138 bytes, SHA-256 `ABBF3E586327125B3509F66ED16A9A37951B92866AB1E7658B32A632A9F5CA62`). 로컬에 직전 `2.4`와 최신 `2.5` 보관.
+- 릴리스 `488426289`: https://github.com/gy7604/KronoShelf-APK/releases/tag/v41 . 비로그인 `releases/latest` API 조회(`v41`, `Bamti Library 2.5`) 및 다운로드 `KronoShelf.apk` SHA-256 일치 확인 완료. 직전 되돌릴 기준은 `v40` (`2.4`, `5168258`).
+- 미실행: Krono 실기기 앱 내 원격 업데이트 설치 및 블루투스 기기 배터리 표시 실확인.
+- 다음 할 일: Krono 시계 메뉴 → `업데이트 확인`으로 `2.5` 설치 후, 시계 메뉴 → `블루투스 배터리 표시` 권한 허용 및 실기기 표시 확인.
