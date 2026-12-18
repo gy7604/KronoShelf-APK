@@ -39,3 +39,10 @@
 - 변경 파일: AGENTS.md(인수인계·배포 승인 가이드 추가분), PROJECT.md, WORKLOG.md, DEPLOY.md (`.cursor/` 미추적 유지, 앱 소스 및 릴리스 산출물 변경 없음).
 - 검증: `git diff` 및 스테이징 목록 확인, 워크플로 자동 트리거 없음 확인. 앱 빌드·테스트·실기기 확인은 미실행.
 - 다음 할 일: 두 기기에서 각자 다른 책을 열었을 때 홈 카드가 유지되는지 확인.
+
+## 2026-12-19 05:13 KST · Antigravity · 상단바 블루투스 배터리 표시 구현
+
+- main, 시작 HEAD `0a65b37698571f498333ee337051b0feb9910f6f`. 승인 범위: `Bamti Library (KronoShelf)` 상단바에 연결된 블루투스 기기 1대의 단축 이름 + 배터리 `%` 표시(미지원 기기 숨김) 로컬 구현 및 빌드 검증(배포·서명·설치·원격 푸시 제외).
+- 변경 파일: `src/main/AndroidManifest.xml`(`BLUETOOTH` maxSdk 30, `BLUETOOTH_CONNECT` 추가), `src/main/java/kr/krono/shelf/BluetoothBattery.java`(신규: `BATTERY_LEVEL_CHANGED`·`BluetoothHeadset` 벤더 이벤트·BLE GATT `0x180F/0x2A19` 1회 조회·단축 이름 포맷), `src/main/res/layout/shelf_home.xml`(`bt_battery_status` 단일 `TextView` 추가), `src/main/java/kr/krono/shelf/ShelfActivity.java`(생명주기 연동 및 시계 메뉴 `블루투스 배터리 표시` 권한 요청 항목 추가).
+- 검증: Gradle 8.11.1 + Android SDK 35 `assembleRelease --offline` 통과(R8·리소스 축소·`lintVitalRelease` 포함), `BluetoothBattery` 순수 로직(`shortName`/`formatLabel`/`parseVendorBattery`) `java -ea` 16개 assert 통과. 실기기(Krono) 블루투스 연결 테스트 및 정식 서명·설치·릴리스 배포는 미실행.
+- 다음 할 일: 사용자 승인 시 버전 2.5(41) 올림·서명(`package-release.ps1`)·Krono 설치 및 실기기 블루투스 기기(페이지 터너/이어폰) 배터리 표시 확인.

@@ -28,6 +28,7 @@ public class ShelfActivity extends Activity {
     LinearLayout frame, body;
     SharedPreferences prefs;
     ShelfUpdate updater;
+    BluetoothBattery btBattery;
     EditText input;
     final Map<String,String> labels=new LinkedHashMap<>();
 
@@ -36,6 +37,7 @@ public class ShelfActivity extends Activity {
         prefs=getSharedPreferences("shelf", MODE_PRIVATE);
         migrateLinkedBookEdits();
         updater=new ShelfUpdate(this);
+        btBattery=new BluetoothBattery(this, this::refreshBluetoothBattery);
         if (state!=null) {
             appIndex=state.getInt("appIndex"); screen=state.getInt("screen"); page=state.getInt("page"); slot=state.getInt("slot");
             editingKey=state.getString("editKey","manual-book"); authorDraft=state.getString("editAuthor",""); initialAuthor=state.getString("initialAuthor",""); initialTitle=state.getString("initialTitle","");
@@ -77,6 +79,14 @@ public class ShelfActivity extends Activity {
         wifi.setContentDescription(connected ? "Wi-Fi 연결됨" : "Wi-Fi 연결 안 됨");
         boolean airplane = Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) != 0;
         findViewById(R.id.airplane_status).setVisibility(airplane ? View.VISIBLE : View.GONE);
+    }
+    private void refreshBluetoothBattery() {
+        TextView view = findViewById(R.id.bt_battery_status);
+        if (view == null || btBattery == null) return;
+        String text = btBattery.label();
+        boolean show = !text.isEmpty();
+        view.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (show && !TextUtils.equals(view.getText(), text)) view.setText(text);
     }
     private final BroadcastReceiver batteryReceiver=new BroadcastReceiver() {
         @Override public void onReceive(Context context,Intent intent) {
@@ -121,8 +131,10 @@ public class ShelfActivity extends Activity {
         getSystemService(ConnectivityManager.class).registerNetworkCallback(wifi, wifiCallback, new android.os.Handler(getMainLooper()));
         registerReceiver(airplaneReceiver, new IntentFilter(Intent.ACTION_AIRPLANE_MODE_CHANGED));
         registerReceiver(batteryReceiver,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        btBattery.start();
     }
     @Override protected void onStop() {
+        btBattery.stop();
         unregisterReceiver(batteryReceiver);
         unregisterReceiver(airplaneReceiver);
         getSystemService(ConnectivityManager.class).unregisterNetworkCallback(wifiCallback);
@@ -244,6 +256,7 @@ public class ShelfActivity extends Activity {
         getLayoutInflater().inflate(R.layout.shelf_home, frame, true);
         showAccessNoticeAfterUpdate();
         refreshStatusIcons();
+        refreshBluetoothBattery();
         ((TextView)findViewById(R.id.battery_status)).setText(batteryLabel);
         ReadingTime.show(this, findViewById(R.id.reading_time));
         BookCard card=findViewById(R.id.layout_continue_card);
@@ -311,9 +324,10 @@ public class ShelfActivity extends Activity {
             tile.setOnLongClickListener(v->{chooseFavorite(index); return true;});
         }
         bindHome(R.id.clock_menu, ()->new AlertDialog.Builder(this).setTitle(getString(R.string.app_name)+" "+updater.versionName())
-            .setItems(new String[]{"전체 앱", "기본 홈 선택", "업데이트 확인", "도서 정보 연결"}, (dialog, item)->{
+            .setItems(new String[]{"전체 앱", "기본 홈 선택", "업데이트 확인", "도서 정보 연결", "블루투스 배터리 표시"}, (dialog, item)->{
                 if (item == 0) pick(ALL);
                 else if (item == 3) ReaderLinks.choose(this);
+                else if (item == 4) btBattery.requestPermission();
                 else if (item == 2) updater.check();
                 else try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
                 catch (ActivityNotFoundException e) { notice("기기 설정에서 기본 홈 앱을 선택하세요"); }
@@ -357,6 +371,10 @@ public class ShelfActivity extends Activity {
             }
             save.putString("reader-"+editingKey,reader).putString("cover-"+editingKey,cover).apply(); back();
         }));
+    }
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (btBattery != null) btBattery.onPermissionResult(requestCode, grantResults);
     }
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
