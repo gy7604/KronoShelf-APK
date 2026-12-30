@@ -9,3 +9,11 @@ local.properties
 *.keystore
 __pycache__/
 /KronoShelf-0.4-home.png
+
+# Local agent state, credentials and generated files are not source.
+/.agents/handoff.md
+/.codex-attachments/
+**/.wrangler/
+/.gradle/
+**/__pycache__/
+/supabase/.temp/
