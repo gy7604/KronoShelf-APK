@@ -1,3 +1,5 @@
+> Current source coordinates: [SOURCE_SYNC.md](SOURCE_SYNC.md). Historical branch/version notes below remain history; preserve all existing approval and data-protection rules.
+
 # Bamti Library 작업 인수인계
 
 ## 시작점

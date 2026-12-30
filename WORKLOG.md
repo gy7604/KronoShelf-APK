@@ -69,3 +69,12 @@
 - 실기기 확인: 사용자가 Krono에서 `Bamti Library 2.6 (v42)` 원격 업데이트 설치 및 상단바 블루투스 아이콘 + `%` 표시 정상 동작 확인.
 - 승인 범위: 최신 소스 Git 상태 확인·동기화 및 인수인계 문서(`WORKLOG.md`, `WorkHandoff`, 옵시디언 로그) 갱신.
 - 다음 할 일: 기존 이월 항목(두 기기 홈 카드 유지 확인) 필요 시 진행.
+
+
+## 2026-12-30 15:38 KST · Codex · Canonical source synchronization
+- Basis: `C:\DEV\CodexApps\durobo` / `codex/canonical-source` / starting `7ab300bf1e9f7438e76cc93153f4f17a6476b8cb`.
+- Scope: authorized local/GitHub source integration and verification; no duplicate folders deleted, no releases or deployments.
+- Completed: latest source retained, canonical coordinates and local-only exclusions recorded.
+- Validation: Application source unchanged; source-coordinate and Git checks passed.
+- Remote: source push and exact-commit verification are recorded in WorkHandoff and the final synchronization report.
+- Remaining: optional feature branches, local data, older folders and stashes remain preserved.
